@@ -217,7 +217,22 @@
 #jcGlobeLegend{padding:8px 10px;color:#a7bfd9;font:10px/1.4 system-ui}
 @media(max-width:600px){#jcGlobeCanvas{height:clamp(250px,43dvh,420px)}#jcGlobeControls button{padding:7px 8px;font-size:10px}}
 </style>
-<style>#jc137AirportChart[hidden]{display:none!important}</style><script src="pilot-studio-assets.js?v=150"></script></head>
+<style id="jc-radar-map-size-hotfix">
+#radarPanel{width:min(1400px,100%);max-height:98dvh}
+.radarContent{grid-template-columns:minmax(0,3fr) minmax(230px,1fr)}
+.radarRadar{aspect-ratio:auto;height:clamp(300px,65dvh,780px);max-height:none}
+.radarSide{max-height:clamp(300px,65dvh,780px)}
+#radarPanel.jc-radar-expanded .radarContent{grid-template-columns:minmax(0,1fr)}
+#radarPanel.jc-radar-expanded .radarRadar{height:75dvh}
+#radarPanel.jc-radar-expanded .radarSide{max-height:35dvh}
+@media(max-width:650px){
+#radarShade{padding:3px}#radarPanel{padding:8px}
+.radarContent{grid-template-columns:minmax(0,1fr)}
+.radarRadar{height:61dvh;min-height:230px}
+.radarSide{max-height:36dvh}
+#radarPanel.jc-radar-expanded .radarRadar{height:73dvh}
+}
+</style><style>#jc137AirportChart[hidden]{display:none!important}</style><script src="pilot-studio-assets.js?v=150"></script></head>
 <body>
   <header id="bar">
     <div class="left">
@@ -441,6 +456,7 @@
           <option value="TAXI">Changi ground · taxiing + stopped (all airlines)</option>
         </select></label>
         <button id="radarRefresh" type="button">↻ REFRESH</button>
+        <button id="jcRadarExpand" type="button" aria-pressed="false">⛶ EXPAND MAP</button>
       </div>
       <div id="radarCatalogStatus" role="status" style="font-size:11px;color:#91dbea;margin:3px 0 6px">Loading airport directory…</div>
       <div id="radarRunwayStatus" role="status" style="font-size:12px;color:#f4cf82;margin:3px 0 8px">RUNWAY: awaiting airport selection</div>
@@ -1932,6 +1948,12 @@ function drawAircraftTrail(ctx,p,g,now){
     $('radarScheduleInfo').textContent=added?`Looking up flight times for ${added} aircraft (maximum 25 per click). The provider may charge for requests.`:'No additional flight schedules to request. Select an aircraft to see its available times.';
   };
   $('radarRefresh').onclick=()=>loadRadar();
+  $('jcRadarExpand').onclick=()=>{
+    const expanded=$('radarPanel').classList.toggle('jc-radar-expanded');
+    $('jcRadarExpand').setAttribute('aria-pressed',String(expanded));
+    $('jcRadarExpand').textContent=expanded?'↙ RESTORE MAP':'⛶ EXPAND MAP';
+    requestAnimationFrame(drawRadar);
+  };
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&radarOpenState)closeRadar();});
   document.addEventListener('visibilitychange',()=>{if(radarOpenState&&document.visibilityState==='visible')loadRadar();});
   async function loadRadar(){
@@ -2354,7 +2376,8 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   function autoRadarAirport(){
     if(radarManualAirport||radarAirport==='SGALL'||!Object.keys(airports).length)return;
     const r=safeRouteInfo();const dest=r?.arr,dep=r?.dep;
-    const chosen=(r?.phase==='taxi'&&airports[dep])?dep:airports[dest]?dest:airports[dep]?dep:null;
+    const active=taxiFlightAirport()?.code;
+    const chosen=active&&airports[active]?active:(['taxi','takeoff'].includes(r?.phase)&&airports[dep])?dep:airports[dest]?dest:airports[dep]?dep:null;
     if(chosen&&chosen!==radarAirport){
       radarTrails.clear();radarAnimatedTrails.clear();radarDisplayStates.clear();radarData=null;radarSelected=null;
       chooseRadarAirport(chosen,false);
@@ -2861,9 +2884,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   let taxiRadarFlightAirport='',taxiRadarLastMs=0,taxiRadarFetching=false,taxiRadarLive=null,taxiRadarBackoffMs=0;
   function taxiFlightAirport(){
     const info=gameInfo();
-    if(!info||info.st!=='play'||!['taxi','takeoff','route','approach','taxiIn'].includes(info.phase))return null;
-    const arrival=info.phase==='route'||info.phase==='approach'||info.phase==='taxiIn';
-    const code=String(arrival?info.rwys?.arr:info.rwys?.dep||'').toUpperCase();
+    if(!info||info.st!=='play'||!['taxi','takeoff','route','approach','rollout','taxiIn'].includes(info.phase))return null;
+    // The 3D scene owns the active airport, including the WSSS first-waypoint hold.
+    let sceneAirport='';try{sceneAirport=String(frame.contentWindow?.__jcChangiDepartureHold?.()?.activeAirport||'').toUpperCase()}catch(_e){}
+    const dep=String(info.rwys?.dep||info.route?.plan?.dep||'').toUpperCase();
+    const arr=String(info.rwys?.arr||info.route?.plan?.arr||'').toUpperCase();
+    const arrival=sceneAirport&&dep!==arr?sceneAirport!==dep:['route','approach','rollout','taxiIn'].includes(info.phase);
+    const code=sceneAirport||(arrival?arr:dep);
     if(!/^[A-Z0-9]{4}$/.test(code))return null;
     const existing=airports[code]||SG_AIRFIELDS[code];
     return existing&&Number.isFinite(Number(existing.lat))&&Number.isFinite(Number(existing.lon))?
