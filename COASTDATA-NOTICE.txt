@@ -1,0 +1,1 @@
+Natural Earth 1:10m land and lakes (public domain), rasterized to 120 samples/degree globally and 600 samples/degree in selected coastal airport areas. Source: https://www.naturalearthdata.com/ and https://github.com/nvkelso/natural-earth-vector . Simplified geographic scenery in a compressed simulator world, not surveyed airport terrain or navigation data.
