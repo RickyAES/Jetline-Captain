@@ -36,8 +36,8 @@ module.exports=async function handler(req,res){
   }
   if(!airport)return res.status(400).json({error:'Unknown airport or invalid airport coordinates.'});
   // The provider point endpoint's radius unit is *nautical miles*.
-  // Request ~101.9 km (55 nautical miles), then enforce an EXACT 100.0 km haversine radius below.
-  const url=`${SOURCE}/v2/point/${airport.lat}/${airport.lon}/55`;
+  // Request ~203.7 km (110 nautical miles), then enforce an EXACT 200.0 km haversine radius below.
+  const url=`${SOURCE}/v2/point/${airport.lat}/${airport.lon}/110`;
   const ctl=new AbortController();
   const timer=setTimeout(()=>ctl.abort(),9500);
   try{
@@ -65,7 +65,7 @@ module.exports=async function handler(req,res){
       }
       coverage.withPosition++;
       const dist=distanceKm(airport.lat,airport.lon,a.lat,a.lon);
-      if(dist>100.0001)continue;
+      if(dist>200.0001)continue;
       const age=Number(a.seen_pos??a.seen??0);
       if(Number.isFinite(age)&&age>120)continue; // do not show stale positions as live
       coverage.freshPosition++;
@@ -130,7 +130,7 @@ module.exports=async function handler(req,res){
     res.setHeader('Cache-Control','public, s-maxage=50, stale-while-revalidate=30');
     return res.status(200).json({
       airport:{icao,name:airport.name,lat:airport.lat,lon:airport.lon},
-      radiusKm:100,asOf:new Date(nowMs).toISOString(),
+      radiusKm:200,asOf:new Date(nowMs).toISOString(),
       fetchedAt:new Date().toISOString(),provider:'adsb.lol',license:'ODbL-1.0',
       aircraft,groundCoverage:coverage,
       coverage:'Volunteer ADS-B coverage: only positioned reports displayed. Climbing/descending near airports suggests possible departure/arrival, not confirmed itinerary or runway clearance.'
