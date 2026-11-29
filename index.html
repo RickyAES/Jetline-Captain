@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v153 · World Pilots</title>
+  <title>Jetline Captain v154 · World Pilots</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -288,7 +288,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">BADGES</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v153</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v154</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -423,9 +423,9 @@
 <div id="jcGlobeTabs" role="tablist" aria-label="Radar view"><button id="jcRadarTab" role="tab" aria-selected="true">LIVE RADAR</button><button id="jcGlobeTab" role="tab" aria-selected="false">🌐 WORLD GLOBE</button></div>
 <section id="jcGlobePanel" hidden aria-label="Interactive world flight globe">
 <div id="jcGlobeMapMode" style="display:flex;gap:6px;padding:7px;background:#0b203a"><button id="jcMapGlobe" type="button" aria-pressed="true">🌐 GLOBE</button><button id="jcMapStreets" type="button" aria-pressed="false">STREET MAP</button><span id="jcMapZoomText" style="margin-left:auto;align-self:center;font:11px system-ui;color:#b8d3f3">WORLD</span></div><div style="position:relative"><canvas id="jcGlobeCanvas" aria-label="Rotate and zoom Earth, with your simulated flight route and aircraft position"></canvas><div id="jcMapCredit" hidden style="position:absolute;bottom:5px;right:5px;background:#ffffffdf;padding:3px 5px;font:10px system-ui;color:#172f49;border-radius:3px"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div></div>
-<div id="jcGlobeControls"><button id="jcGlobeMinus">−</button><button id="jcGlobePlus">+</button><button id="jcGlobeFit">FIT ROUTE</button><button id="jcGlobeFollow" aria-pressed="false">FOLLOW AIRCRAFT</button><button id="jcGlobeFixes" aria-pressed="true">WAYPOINTS</button></div>
+<div id="jcGlobeControls"><button id="jcGlobeMinus">−</button><button id="jcGlobePlus">+</button><button id="jcGlobeFit">FIT ROUTE</button><button id="jcGlobeFollow" aria-pressed="false">FOLLOW AIRCRAFT</button><button id="jcGlobeFixes" aria-pressed="true">WAYPOINTS</button><button id="jc154TrailToggle" aria-pressed="true">FLOWN TRAIL</button></div>
 <div id="jcGlobeInfo"><div><small>DEPARTURE</small><strong id="jcGlobeDep">—</strong></div><div><small>DESTINATION</small><strong id="jcGlobeArr">—</strong></div><div><small>ROUTE BEARING</small><strong id="jcGlobeBearing">—</strong></div><div><small>NEXT WAYPOINT</small><strong id="jcGlobeNext">—</strong></div><div><small>ALTITUDE</small><strong id="jcGlobeAlt">—</strong></div><div><small>GROUND SPEED</small><strong id="jcGlobeSpeed">—</strong></div></div>
-<div id="jcGlobeLegend">● Departure · ◆ Waypoints · ✈ Your simulated aircraft · ● Destination<br>Geographic display of compressed game routes, not live flight tracking or certified navigation. Map: Natural Earth (public domain).</div>
+<div id="jcGlobeLegend">● Departure · ◆ Waypoints · ✈ Your simulated aircraft · ● Destination<br><span style="color:#50e9be">━ Flown trail</span> · <span style="color:#ffd36b">┄ Assigned hold</span> · <span id="jc154HoldLegend">No active hold</span><br>Geographic display of compressed game routes, not live flight tracking or certified navigation. Map: Natural Earth (public domain).</div>
 </section>
       <div class="radarToolbar">
         <label>Airport<select id="radarAirport" aria-label="Airport radar"></select></label>
@@ -1847,6 +1847,8 @@ function drawAircraftTrail(ctx,p,g,now){
       bx.globalCompositeOperation='destination-over';bx.fillStyle=bg;bx.fillRect(0,0,w,h);bx.globalCompositeOperation='source-over';
       bx.strokeStyle='rgba(180,206,255,.8)';bx.lineWidth=1.2;bx.beginPath();bx.arc(v.cx,v.cy,v.r,0,Math.PI*2);bx.stroke();
     }
+    let jc154ShowTrail=true;
+    $('jc154TrailToggle').onclick=()=>{jc154ShowTrail=!jc154ShowTrail;$('jc154TrailToggle').setAttribute('aria-pressed',String(jc154ShowTrail));dirty=true;};
     function render(now){
       if(!active)return;raf=requestAnimationFrame(render);if(now-lastPaint<80&&!dirty)return;lastPaint=now;
       const d=data();lastData=d;const k=d.dep+'>'+d.arr;
@@ -1869,8 +1871,13 @@ function drawAircraftTrail(ctx,p,g,now){
         if(shape==='fix'){ctx.moveTo(p[0],p[1]-4);ctx.lineTo(p[0]+4,p[1]);ctx.lineTo(p[0],p[1]+4);ctx.lineTo(p[0]-4,p[1]);ctx.closePath();}else ctx.arc(p[0],p[1],5,0,Math.PI*2);
         ctx.fill();ctx.stroke();if(name)label(name,p[0],p[1]-12,color,11,shape!=='fix');
       };
-      if(fixes)for(const w of d.wp)marker(w.geo,mode==='street'||zoom>1.25||w.name===d.next?w.name:'',w.hit?'#6c91a8':'#6cf2d6','fix');
+      if(fixes)for(const w of d.wp){if(d.generated&&!w.real&&/^(JC[0-9]+|S[0-9]+|VEC[0-9]+)$/.test(w.name)){const p=project(...w.geo,v);if(p[2]>0){ctx.fillStyle='#87b4cb';ctx.beginPath();ctx.arc(p[0],p[1],2,0,Math.PI*2);ctx.fill();}}else marker(w.geo,mode==='street'||zoom>1.25||w.name===d.next?w.name:'',w.hit?'#6c91a8':'#6cf2d6','fix');}
       marker(d.start,d.dep,'#6cf0a1','airport');marker(d.end,d.arr,'#ffb977','airport');
+      const layers=jc154Layers();
+      jc154DrawLayers(ctx,layers,geo=>{const p=project(...geo,v);return {x:p[0],y:p[1],visible:p[2]>0};},w,jc154ShowTrail);
+      const hld=layers.hold;
+      $('jc154HoldLegend').textContent=hld?'HOLD '+hld.fix+' · '+hld.turn.toUpperCase()+' · '+String(Math.round(hld.inbound)).padStart(3,'0')+'° · '+hld.laps+'/'+hld.required+' circuits':'No active hold';
+      if(hld&&point(hld.geo)){const p=project(...hld.geo,v);if(p[2]>0)label('HOLD '+hld.fix,p[0],p[1]+15,'#ffd36b',11,true);}
       planeSymbol(d,v,label);
       $('jcGlobeDep').textContent=d.dep;$('jcGlobeArr').textContent=d.arr;
       $('jcGlobeBearing').textContent=d.start&&d.end?String(Math.round(bearing(d.start,d.end))).padStart(3,'0')+'°':'—';
@@ -2004,6 +2011,23 @@ function drawLineSet(ctx,g,lines,color,width=1.2,dash=[]){
   }
   ctx.restore();
 }
+function jc154Layers(){try{return frame.contentWindow?.__jc154RadarLayers?.()||{trail:[],hold:null};}catch(_){return {trail:[],hold:null};}}
+function jc154DrawLayers(ctx,layers,project,width,trail=true){
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ const draw=(pts,color,dash=[],weight=2.5)=>{
+  ctx.strokeStyle='#10263c';ctx.lineWidth=weight+2;ctx.setLineDash(dash);
+  const path=()=>{ctx.beginPath();let prev=null;for(const p of pts){const q=project(p.geo||p);if(!q||q.visible===false||!Number.isFinite(q.x)||!Number.isFinite(q.y)){prev=null;continue;}if(!prev||p.split||Math.abs(q.x-prev.x)>width*.75)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);prev=q;}ctx.stroke();};
+  path();ctx.strokeStyle=color;ctx.lineWidth=weight;path();
+ };
+ if(layers.hold?.points?.length)draw(layers.hold.points,'#ffd36b',[7,5],2.4);
+ if(trail&&layers.trail?.length>1){
+  let group=[];let held=false;
+  for(const p of layers.trail){if(group.length&&(p.held!==held||p.split)){if(group.length>1)draw(group,held?'#e7ed66':'#45e2bd',[],2.6);group=p.split?[]:[group.at(-1)];}
+   held=p.held;group.push(p);}
+  if(group.length>1)draw(group,held?'#e7ed66':'#45e2bd',[],2.6);
+ }
+ ctx.restore();
+}
 function drawRadar(){
   if($('radarPanel').classList.contains('jc-globe-mode'))return;
   const g=radarGeometry(),ctx=radarCanvas.getContext('2d');if(!ctx)return;
@@ -2103,6 +2127,12 @@ function drawRadar(){
   ctx.fillText(radarAirport+' · '+(airports[radarAirport]?.name||''),10,18);
   ctx.fillStyle='#8ecddd';ctx.fillText('ADS-B reports · estimated motion',10,35);
   ctx.save();ctx.beginPath();ctx.arc(g.cx,g.cy,g.R,0,2*Math.PI);ctx.clip();
+  const layers=jc154Layers();
+  jc154DrawLayers(ctx,layers,geo=>pointXY({lat:geo[0],lon:geo[1]},g),g.width,true);
+  try{const own=frame.contentWindow?.__jcGlobeRoute132?.();if(own?.plane?.every(Number.isFinite)){
+    const q=pointXY({lat:own.plane[0],lon:own.plane[1]},g);
+    if(Math.hypot(q.x-g.cx,q.y-g.cy)<g.R){ctx.save();ctx.translate(q.x,q.y);ctx.rotate((Number(own.heading)||0)*Math.PI/180);ctx.fillStyle='#fff';ctx.strokeStyle='#133c46';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(9,6);ctx.lineTo(0,3);ctx.lineTo(-9,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.fillStyle='#70f4c8';ctx.font='bold 10px system-ui';ctx.fillText('YOU · SIM',q.x+9,q.y+17);}
+  }}catch(_){}
   const visiblePlanes=radarFlights();
   const now=Date.now();
   // Draw trails before icons so wings and callsigns stay visible.
@@ -2375,6 +2405,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   function updateHoldHud(r){
     try{
       const elapsed=atcHold?Math.max(0,(r?.t??atcHold.lastT)-atcHold.startedAt):0;
+      frame.contentWindow?.__jc154HoldStatus?.(atcHold&&atcHold.stage!=='released'?atcHold:null);
       frame.contentWindow?.__holdHud?.update({active:!!atcHold&&atcHold.stage!=='released',elapsed,stage:atcHold?.stage||''});
     }catch(e){console.warn('FCU holding timer update failed',e)}
   }
@@ -2440,6 +2471,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
       outboundTarget:outbound,alt,maxKt,points:0,laps:0,requiredLaps:2,answered:false,wrong:false};
     const bypass=gameHoldingExempt(true);
     if(!bypass?.active){atcHold=null;return;}
+    frame.contentWindow?.__jc154SetHold?.(atcHold);
     updateHoldHud(r);
     const clearance=`Jetline ${r.info.level||1}, for traffic sequencing into ${r.arr}, hold at ${fix}. Inbound course ${padHdg(inbound)}, ${turn}-hand turns. Maintain ${alt} feet. Speed not above ${maxKt} knots. Expect further clearance.`;
     $('holdClearance').textContent='ATC: '+clearance;
@@ -2604,7 +2636,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=153'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=154'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
