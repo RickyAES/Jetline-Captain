@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v155 · World Pilots</title>
+  <title>Jetline Captain v156 · World Pilots</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -288,7 +288,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">BADGES</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v155</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v156</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -2022,9 +2022,9 @@ function jc154DrawLayers(ctx,layers,project,width,trail=true){
  if(layers.hold?.points?.length)draw(layers.hold.points,'#ffd36b',[7,5],2.4);
  if(trail&&layers.trail?.length>1){
   let group=[];let held=false;
-  for(const p of layers.trail){if(group.length&&(p.held!==held||p.split)){if(group.length>1)draw(group,held?'#e7ed66':'#45e2bd',[],2.6);group=p.split?[]:[group.at(-1)];}
+  for(const p of layers.trail){if(group.length&&(p.held!==held||p.split)){if(group.length>1)draw(group,'#45e2bd',[],2.6);group=p.split?[]:[group.at(-1)];}
    held=p.held;group.push(p);}
-  if(group.length>1)draw(group,held?'#e7ed66':'#45e2bd',[],2.6);
+  if(group.length>1)draw(group,'#45e2bd',[],2.6);
  }
  ctx.restore();
 }
@@ -2458,7 +2458,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   }
   function issueHold(r){
     const f=r.info?.route?.wps?.[r.info.wpIdx]||r.info?.route?.wps?.[Math.min(1,(r.info?.route?.wps?.length||1)-1)];
-    const fix=String(f?.name||'ARRIVAL FIX').replace(/[^A-Z0-9 ]/gi,'').slice(0,12)||'ARRIVAL FIX';
+    const fix='RADAR VECTOR';
     const offsets=[-155,-115,-45,25,90,145];
     const inbound=angle(Math.round((r.heading+offsets[Math.floor(Math.random()*offsets.length)])/5)*5);
     const turn=Math.random()<0.5?'right':'left';
@@ -2473,7 +2473,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
     if(!bypass?.active){atcHold=null;return;}
     frame.contentWindow?.__jc154SetHold?.(atcHold);
     updateHoldHud(r);
-    const clearance=`Jetline ${r.info.level||1}, for traffic sequencing into ${r.arr}, hold at ${fix}. Inbound course ${padHdg(inbound)}, ${turn}-hand turns. Maintain ${alt} feet. Speed not above ${maxKt} knots. Expect further clearance.`;
+    const clearance=`Jetline ${r.info.level||1}, for traffic sequencing into ${r.arr}, enter a radar-vector hold from your present position. Inbound course ${padHdg(inbound)}, ${turn}-hand turns. Maintain ${alt} feet. Speed not above ${maxKt} knots. Expect further clearance.`;
     $('holdClearance').textContent='ATC: '+clearance;
     $('holdFeedback').textContent='New clearance — read back and act now.';
     $('holdFeedback').style.color='#ffd48a';
@@ -2636,7 +2636,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=155'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=156'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
