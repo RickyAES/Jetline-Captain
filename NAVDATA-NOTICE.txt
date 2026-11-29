@@ -1,0 +1,5 @@
+JETLINE CAPTAIN SIMULATION ONLY
+FAA NASR Fix CSV, effective 2026-11-26 (AIRAC 2612). Source: https://www.faa.gov/air_traffic/flight_info/aeronav/Aero_Data/NASR_Subscription/2026-11-26/
+Historical supplemental global fixes: X-Plane navdata, version 600, cycle 2012.08, GPL v3, Luther Blissett. Source: https://github.com/ptsmonteiro/x-plane-navdata/blob/master/earth_fix.dat and http://github.com/mcantsin/x-plane-navdata. Original data included as earth_fix.dat. GPL license included as GPL-3.0.txt. Historical data is not current and must not be used for real-world flight.
+The bundled airport data and historical fixes do not imply current published procedures. Flight paths are randomized simulator routes, not cleared flight plans.
+US geographic filtering uses generalized Natural Earth 1:110m public-domain country outlines (not airspace jurisdiction).
