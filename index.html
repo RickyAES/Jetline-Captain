@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v167 · World Pilots</title>
+  <title>Jetline Captain v168 · World Pilots</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -232,6 +232,10 @@
 .radarSide{max-height:36dvh}
 #radarPanel.jc-radar-expanded .radarRadar{height:73dvh}
 }
+</style><style id="jc168-square-radar">
+#radarPanel .radarRadar{width:min(100%,72dvh);height:auto;aspect-ratio:1/1;max-height:none;min-height:0;justify-self:center;align-self:start}
+#radarPanel.jc-radar-expanded .radarRadar{width:min(100%,82dvh);height:auto}
+@media(max-width:650px){#radarPanel .radarRadar,#radarPanel.jc-radar-expanded .radarRadar{width:100%;height:auto}}
 </style><style>#jc137AirportChart[hidden]{display:none!important}</style><script src="pilot-studio-assets.js?v=150"></script></head>
 <body>
   <header id="bar">
@@ -303,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">BADGES</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v167</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v168</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -432,7 +436,7 @@
   <div id="radarShade" aria-hidden="true">
     <section id="radarPanel" role="dialog" aria-modal="true" aria-labelledby="radarTitle">
       <div class="radarHeader">
-        <h2 id="radarTitle">✈ Singapore Runways & Live Aircraft · <span id="radarViewRangeTitle">25 km</span></h2>
+        <h2 id="radarTitle">✈ Singapore Runways & Live Aircraft · <span id="radarViewRangeTitle">200 km</span></h2>
         <button class="close" type="button" id="radarClose" aria-label="Close live radar">×</button>
       </div>
 <div id="jcGlobeTabs" role="tablist" aria-label="Radar view"><button id="jcRadarTab" role="tab" aria-selected="true">LIVE RADAR</button><button id="jcGlobeTab" role="tab" aria-selected="false">🌐 WORLD GLOBE</button></div>
@@ -484,12 +488,12 @@
           </div>
           <div class="radarZoom" role="group" aria-label="Radar range controls">
             <button id="radarZoomIn" type="button" title="Zoom in" aria-label="Zoom in radar">+</button>
-            <span id="radarZoomLabel" aria-live="polite">25 km</span>
+            <span id="radarZoomLabel" aria-live="polite">200 km</span>
             <button id="radarZoomOut" type="button" title="Zoom out" aria-label="Zoom out radar">−</button>
           </div>
         </div>
         <div class="radarSide">
-          <h3 id="radarListTitle">AIRCRAFT · 50 KM</h3>
+          <h3 id="radarListTitle">AIRCRAFT · 200 KM</h3>
           <div class="radarScheduleActions">
             <button id="radarSchedulesAll" type="button" title="Request available flight schedule data for visible flights. The external flight-status provider may bill for requests.">⏱ LOAD MORE FLIGHT TIMES</button>
             <small id="radarScheduleInfo">Visible flights are auto-enriched when possible. Verified times require a configured flight-status API and are never inferred from ADS-B.</small>
@@ -955,8 +959,8 @@
   // Never generate mock aircraft when the feed is empty or unavailable.
   let airports={}, radarAirport='SGALL', radarOpenState=false, radarManualAirport=false;
   let radarData=null, radarSelected=null, radarBusy=false, radarPoll=null, radarRequestId=0, radarAnim=0, radarLastFetchMs=0, radarLastFailMs=0;
-  let radarScale=25;
-  const radarZoomSteps=[5,10,15,25,50,75,100], radarTrails=new Map();
+  let radarScale=200;
+  const radarZoomSteps=[5,10,15,25,50,75,100,150,200], radarTrails=new Map();
   // Verified points are stored in radarTrails. The following animated trail is
   // explicitly visual/predicted between ADS-B refreshes, not additional live reports.
   const radarDisplayStates=new Map(), radarAnimatedTrails=new Map();
@@ -1087,7 +1091,7 @@
   function radarDisplayCenter(){
     const airport=airports[radarAirport]||SG_AIRFIELDS[radarAirport]||{lat:1.3501,lon:103.9947};
     const sg=['SGALL','WSSS','WSSL','WSAP'].includes(radarAirport);
-    return sg && radarScale>=25 ? {lat:1.36,lon:103.82} : airport;
+    return radarAirport==='SGALL' ? {lat:1.36,lon:103.82} : airport;
   }
   function geoPoint(lat,lon,g){
     const c=radarDisplayCenter();
@@ -1345,7 +1349,7 @@
     $('radarZoomLabel').textContent=closest+' km';
     $('radarViewRangeTitle').textContent=closest+' km';
     $('radarCanvas').setAttribute('aria-label',`Geographic airport radar, range ${closest} kilometres`);
-    if(radarData)radarStatus(`LIVE ADS-B · ${radarData.aircraft.length} reported within 100 km of ${radarData.airport.name} · Viewing ${closest} km · Refresh every 60 s`);
+    if(radarData)radarStatus(`LIVE ADS-B · ${radarData.aircraft.length} reported within ${radarData.radiusKm||100} km of ${radarData.airport.name} · Viewing ${closest} km · Refresh every 60 s`);
     $('radarZoomIn').disabled=closest===radarZoomSteps[0];
     $('radarZoomOut').disabled=closest===radarZoomSteps[radarZoomSteps.length-1];
     renderRadar();
@@ -1757,15 +1761,15 @@ function drawAircraftTrail(ctx,p,g,now){
       $('radarFilter').value='ALL';
       const hold=gameInfo()?.runwaySignal;
       if(hold?.arrivalId)radarSelected=hold.arrivalId;
-      setRadarRange(15);
+      setRadarRange(200);
     }
     updateGameRadarMatch();
     loadRadarCoastlines();
     $('radarShade').classList.add('show');
     $('radarShade').setAttribute('aria-hidden','false');
     enableRadarModes(radarAirport);
-    if(radarAirport==='SGALL'){ $('radarFilter').value='SGACT';if(radarScale===25)setRadarRange(50); }
-    else if(radarAirport==='WSSS'&&!taxiFlightAirport()){ $('radarFilter').value='CHANGI';if(radarScale===50)setRadarRange(25); }
+    if(radarAirport==='SGALL'){ $('radarFilter').value='ALL'; }
+    else if(radarAirport==='WSSS'&&!taxiFlightAirport()){ $('radarFilter').value='ALL'; }
     if(!Object.keys(airports).length){loadRadarAirports().then(loadRadar);}else {loadRadarAirports();loadRadar();}
     cancelAnimationFrame(radarAnim);
     radarLastPaint=0;
@@ -1894,6 +1898,20 @@ function drawAircraftTrail(ctx,p,g,now){
       const hld=layers.hold;
       $('jc154HoldLegend').textContent=hld?'HOLD '+hld.fix+' · '+hld.turn.toUpperCase()+' · '+String(Math.round(hld.inbound)).padStart(3,'0')+'° · '+hld.laps+'/'+hld.required+' circuits':'No active hold';
       if(hld&&point(hld.geo)){const p=project(...hld.geo,v);if(p[2]>0)label('HOLD '+hld.fix,p[0],p[1]+15,'#ffd36b',11,true);}
+      // Same airport ADS-B snapshot as square radar; no fabricated flight contacts.
+      const live=(taxiRadarLive?.aircraft&&taxiRadarLive?.airport?.icao===taxiFlightAirport()?.code?taxiRadarLive:radarData);
+      if(live&&Date.now()-Date.parse(live.asOf||live.fetchedAt)<120000){
+       const contacts=(live.aircraft||[]).filter(p=>!p.onGround&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)).slice(0,500);
+       const used=[];
+       for(const raw of contacts){
+        const a=animatedPlane(raw),p=project(a.lat,a.lon,v);if(p[2]<=0||p[0]<0||p[0]>w||p[1]<0||p[1]>h)continue;
+        const next=project(...destination([a.lat,a.lon],Number(a.heading)||0),v);
+        const heading=Math.atan2(next[0]-p[0],-(next[1]-p[1]))*180/Math.PI;
+        drawMiniPlane(ctx,{...a,heading}, {x:p[0],y:p[1]},false);
+        const crowded=used.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<35);
+        if(!crowded){label(planeFlightNo(a),p[0],p[1]-15,aircraftPaintColor(a),10,true);used.push(p);}
+       }
+      }
       planeSymbol(d,v,label);
       $('jcGlobeDep').textContent=d.dep;$('jcGlobeArr').textContent=d.arr;
       $('jcGlobeBearing').textContent=d.start&&d.end?String(Math.round(bearing(d.start,d.end))).padStart(3,'0')+'°':'—';
@@ -1932,7 +1950,7 @@ function drawAircraftTrail(ctx,p,g,now){
     showAirportRunway();
     $('radarFilter').value=radarAirport==='SGALL'?'SGACT':radarAirport==='WSSS'?'CHANGI':SG_AIRFIELDS[radarAirport]?'SGACT':'ALL';
     enableRadarModes(radarAirport);
-    setRadarRange(radarAirport==='SGALL'?50:radarAirport==='WSSS'?25:SG_AIRFIELDS[radarAirport]?15:50);
+    $('radarFilter').value='ALL';setRadarRange(200);
     loadRadar();
   };
   $('radarFilter').onchange=()=>{
@@ -1979,7 +1997,7 @@ function drawAircraftTrail(ctx,p,g,now){
       const when=Number.isFinite(stamp)?new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'unknown time';
       const groundReports=requested==='WSSS'?d.aircraft.filter(p=>p.groundAtChangi).length:0;
       const stoppedReports=requested==='WSSS'?d.aircraft.filter(p=>p.stopped).length:0;
-      radarStatus(`LIVE ADS-B · ${d.aircraft.length} aircraft within 100 km · ${requested==='WSSS'?groundReports+' Changi ground reports ('+stoppedReports+' stopped) · ':''}Viewing ${radarScale} km · Feed ${when} · Animated every second · ADS-B fetch ~3 s`);
+      radarStatus(`LIVE ADS-B · ${d.aircraft.length} aircraft within ${d.radiusKm||100} km · ${requested==='WSSS'?groundReports+' Changi ground reports ('+stoppedReports+' stopped) · ':''}Viewing ${radarScale} km · Feed ${when} · Animated every second · ADS-B fetch ~3 s`);
       const liveKeys=new Set();
       for(const p of d.aircraft){
         const key=p.hex||p.callsign;if(!key)continue;liveKeys.add(key);
@@ -2013,7 +2031,7 @@ function drawAircraftTrail(ctx,p,g,now){
     const dpr=Math.min(window.devicePixelRatio||1,2);
     const pw=Math.round(width*dpr),ph=Math.round(height*dpr);
     if(radarCanvas.width!==pw||radarCanvas.height!==ph){radarCanvas.width=pw;radarCanvas.height=ph;}
-    const cx=width/2,cy=height/2,R=Math.min(width,height)*.43;
+    const cx=width/2,cy=height/2,R=Math.min(width,height)*.47;
     return {width,height,cx,cy,R,dpr};
   }
   function pointXY(p,g){
@@ -2066,7 +2084,7 @@ function drawRadar(){
       :(radarMapMode==='streets'||!geoSegments?.length?'© OpenStreetMap contributors · map tiles':coastAttribution);
   }}
   // Real geographic map aligned to airport coordinates — no invented Singapore outline.
-  ctx.save();ctx.beginPath();ctx.arc(g.cx,g.cy,g.R,0,Math.PI*2);ctx.clip();
+  ctx.save();ctx.beginPath();ctx.rect(g.cx-g.R,g.cy-g.R,g.R*2,g.R*2);ctx.clip();
   const isSingaporeMap=['SGALL','WSSS','WSSL','WSAP'].includes(radarAirport);
   if(radarMapMode==='streets'||(!isSingaporeMap&&!(geoSegments?.length)))drawStreetMap(ctx,g);
   else if(isSingaporeMap)drawSingaporeCoastMap(ctx,g);
@@ -2147,8 +2165,8 @@ function drawRadar(){
   ctx.fillStyle='#ffbe75';ctx.beginPath();ctx.arc(marker.x,marker.y,3,0,2*Math.PI);ctx.fill();
   ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillStyle='#d8f6ff';
   ctx.fillText(radarAirport+' · '+(airports[radarAirport]?.name||''),10,18);
-  ctx.fillStyle='#8ecddd';ctx.fillText('ADS-B reports · estimated motion',10,35);
-  ctx.save();ctx.beginPath();ctx.arc(g.cx,g.cy,g.R,0,2*Math.PI);ctx.clip();
+  ctx.fillStyle='#8ecddd';ctx.fillText('ADS-B reports · estimated landing motion',10,35);
+  ctx.save();ctx.beginPath();ctx.rect(g.cx-g.R,g.cy-g.R,g.R*2,g.R*2);ctx.clip();
   const layers=jc154Layers();
   jc154DrawLayers(ctx,layers,geo=>pointXY({lat:geo[0],lon:geo[1]},g),g.width,true);
   try{const own=frame.contentWindow?.__jcGlobeRoute132?.();if(own?.plane?.every(Number.isFinite)){
