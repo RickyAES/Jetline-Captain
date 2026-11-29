@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v142 · World Pilots</title>
+  <title>Jetline Captain v144 · World Pilots</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -262,7 +262,32 @@
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="heading"><h2 id="modalTitle">Pilot Cloud</h2><button class="close" id="closeModal" type="button" aria-label="Close">×</button></div>
 
-      <div id="cloudPanel">
+      <div id="cloudPanel"><style>
+#jc144Career{border:1px solid #31527c;border-radius:12px;background:#0a1b33;padding:12px;margin:10px 0;color:#e8f3ff}#jc144Career button,#jc144Career select,#jc144Career input:not([type=color]){border:1px solid #42618a;background:#152d4d;color:#eff8ff;border-radius:6px;padding:9px;font:inherit}#jc144Career input,#jc144Career select{width:100%;box-sizing:border-box}#jc144Career label{display:block;font-size:12px;color:#b4cbe4;margin:5px 0}#jc144Career img{width:110px;height:110px;border-radius:14px;object-fit:cover;background:#172e49;border:1px solid #537193}#jc144Edit[hidden]{display:none!important}#jc144Edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}#jc144Edit input[type=color]{height:36px;padding:2px;background:#152d4d;border:1px solid #42618a}#jc144Milestones{display:grid;gap:4px;margin-top:9px}#jc144Milestones div{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #294361;font-size:12px}#jc144Milestones small{color:#9eb7d1;text-align:right}#jc144Promotion[hidden]{display:none!important}#jc144Promotion{position:fixed;z-index:2147483000;inset:auto 14px 18px;max-width:420px;margin:auto;background:#142d4b;border:2px solid #d0ac5d;color:#fff;border-radius:13px;box-shadow:0 12px 30px #0009;padding:15px;text-align:center;font:700 15px system-ui}
+</style>
+<section id="jc144Career">
+ <div style="display:flex;align-items:center;gap:12px">
+  <img id="jc144Avatar" alt="Generated pilot portrait" hidden>
+  <div style="flex:1;min-width:0"><small style="color:#9ebbd7">JETLINE PILOT PROFILE</small><h3 id="jc144Name" style="margin:4px 0">Guest Pilot</h3><div id="jc144Rank" style="color:#ebc979;font-size:17px;font-weight:800">Cadet Pilot</div><div id="jc144Stripes" style="color:#ebc979;letter-spacing:4px">▬</div><small id="jc144Next">Next promotion: complete Level 10</small></div>
+ </div>
+ <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="jc144EditOpen">EDIT PROFILE / AVATAR</button><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
+ <div id="jc144Edit" hidden>
+ <div><label for="jc144InputName">Pilot name</label><input id="jc144InputName" maxlength="40" placeholder="Your name"></div>
+ <div><label for="jc144Country">Country</label><select id="jc144Country"></select></div>
+ <div><label for="jc144Gender">Gender / presentation</label><select id="jc144Gender"><option value="male">Male</option><option value="female">Female</option><option value="neutral">Neutral / other</option></select></div>
+ <div><label for="jc144HairStyle">Hair style</label><select id="jc144HairStyle"><option value="short">Short</option><option value="side">Side part</option><option value="curly">Curly</option><option value="long">Long</option><option value="bald">Bald</option></select></div>
+ <div><label for="jc144Skin">Skin colour</label><input id="jc144Skin" type="color" value="#ba815f"></div>
+ <div><label for="jc144Hair">Hair tone</label><input id="jc144Hair" type="color" value="#29201c"></div>
+ <div><label for="jc144Eyes">Eye colour</label><input id="jc144Eyes" type="color" value="#624b37"></div>
+ <div><label for="jc144Uniform">Uniform</label><select id="jc144Uniform"><option value="white">White pilot shirt</option><option value="navy">Navy blazer</option><option value="jacket">Flight jacket</option></select></div>
+ <button type="button" id="jc144Generate">GENERATE 3D AVATAR</button><button type="button" id="jc144Save">SAVE PROFILE</button>
+ </div>
+ <div id="jc144Status" role="status" style="font-size:12px;color:#a8d7ee;margin-top:8px"></div>
+ <h4 style="margin:12px 0 5px">Career milestones</h4><div id="jc144Milestones"></div>
+ <small style="color:#a5b9cf">Rank is earned by successful level completion. Existing progress is recognised; unknown historical dates are not invented.</small>
+</section>
+
         <div id="cloudConfigured" class="note">Secure cloud accounts save your progress on every device.</div>
         <div id="signedOut">
           <label for="email">Email</label><input type="email" id="email" autocomplete="email" placeholder="pilot@example.com">
@@ -418,7 +443,7 @@
   </div>
 
 <style>#jc142Board[hidden]{display:none!important}#jc142Board{position:fixed;inset:0;z-index:2147481000;background:#061225e8;padding:12px;display:grid;place-items:center;color:#e6f2ff;font:13px system-ui}#jc142Board section{background:#0b2039;border:1px solid #365b83;border-radius:13px;width:min(850px,100%);max-height:90dvh;overflow:auto;padding:14px}#jc142Board button,#jc142Board select{background:#173b61;border:1px solid #4775a2;color:#fff;padding:8px;border-radius:5px}#jc142Board button[aria-pressed=true]{background:#266dae}#jc142Board table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:12px}#jc142Board td,#jc142Board th{padding:9px 6px;border-bottom:1px solid #30465d;text-align:left}#jc142Board a{color:#8edcff}</style>
-<div id="jc142Board" hidden><section role="dialog" aria-label="Airport flight schedules"><div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:18px">AIRPORT FLIGHT BOARD</h2><button id="jc142Close">CLOSE ×</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"><select id="jc142Select" aria-label="Airport"></select><button id="jc142departures" aria-pressed="true">DEPARTURES</button><button id="jc142arrivals" aria-pressed="false">ARRIVALS</button><button id="jc142Refresh">REFRESH</button></div><p id="jc142Status" role="status"></p><small id="jc142Zone">SGT</small><div style="overflow-x:auto"><table><thead><tr><th>Flight</th><th>Airline</th><th>Airport</th><th>Scheduled</th><th>Actual / Est.</th><th>Status</th></tr></thead><tbody id="jc142Rows"></tbody></table></div><p><a id="jc142External" href="https://www.airnavradar.com/data/airports/WSSS" target="_blank" rel="noopener noreferrer">Open AirNav Radar airport page</a></p><small>Schedule records are not aircraft positions or real ATC audio. Missing values are left blank. ADS-B tracking remains independent.</small></section></div>
+<div id="jc142Board" hidden><section role="dialog" aria-label="Airport traffic observations"><div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:18px">LIVE AIRPORT MOVEMENTS</h2><button id="jc142Close">CLOSE ×</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"><select id="jc142Select" aria-label="Airport"></select><button id="jc142departures" aria-pressed="true">DEPARTURES</button><button id="jc142arrivals" aria-pressed="false">ARRIVALS</button><button id="jc142Refresh">REFRESH</button></div><p id="jc142Status" role="status"></p><small id="jc142Zone">SGT</small><div style="overflow-x:auto"><table><thead><tr><th>Flight</th><th>Aircraft</th><th>Other airport</th><th>Scheduled</th><th>Observed / last seen</th><th>Status</th></tr></thead><tbody id="jc142Rows"></tbody></table></div><p><a id="jc142External" href="https://www.airnavradar.com/data/airports/WSSS" target="_blank" rel="noopener noreferrer">Open external airport schedule page</a></p><small>Free ADS-B observations only. A nearby climb/descent does not confirm departure or arrival at this airport. Runway event intervals are inferred from two observed fixes, not official gate times. Records are retained for up to six hours in this browser session. Scheduled times remain blank.</small></section></div>
 
 <script>
 'use strict';
@@ -452,7 +477,7 @@
   const saveAccounts=d=>lsSet(accKey,JSON.stringify(d));
   function savedFields(a){if(!a||typeof a!=='object')return{};
     const result={};
-    for(const k of ['unlocked','lastLevel','flights','wins','total','panelMax','plan','settings','flight','best']){
+    for(const k of ['unlocked','lastLevel','flights','wins','total','panelMax','plan','settings','flight','best','jc144Career']){
       if(Object.prototype.hasOwnProperty.call(a,k))result[k]=a[k];
     }
     return result;
@@ -465,24 +490,106 @@
       best[level]=Math.max(clamp(best[level],1e9),clamp(score,1e9));
     }
     out.best=best;
+    out.jc144Career=jc144Merge(a.jc144Career,b.jc144Career);
     return out;
   }
   function currentNativeSave(){if(!pilot)return null;
     const d=readAccounts(),a=d.users[pilot.callsign];
-    return a?savedFields(a):null;
+    return a?{...savedFields(a),jc144Career:jc144Read()}:null;
   }
+  const jc144Ranks=[{level:0,name:'Cadet Pilot',stripes:1},{level:10,name:'Second Officer',stripes:2},{level:20,name:'Junior First Officer',stripes:2},{level:30,name:'First Officer',stripes:3},{level:40,name:'Captain',stripes:4}];
+  const jc144Default={name:'',country:'--',gender:'male',hairstyle:'short',skin:'#ba815f',hair:'#29201c',eyes:'#624b37',uniform:'white',avatar:false,updated:0};
+  const jc144Key=()=> 'jetline.career.v1.'+(pilot?.callsign||'guest');
+  const jc144Empty=()=>({profile:{...jc144Default},completed:0,milestones:{}});
+  function jc144Clean(x){
+    const z=jc144Empty();if(!x||typeof x!=='object')return z;
+    const p=x.profile||{},valid=(v,opts,f)=>opts.includes(v)?v:f,color=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
+    z.profile={name:String(p.name||'').trim().slice(0,40),country:/^[A-Z]{2}$/.test(p.country||'')?p.country:'--',gender:valid(p.gender,['male','female','neutral'],'male'),hairstyle:valid(p.hairstyle,['short','side','curly','long','bald'],'short'),skin:color(p.skin,jc144Default.skin),hair:color(p.hair,jc144Default.hair),eyes:color(p.eyes,jc144Default.eyes),uniform:valid(p.uniform,['white','navy','jacket'],'white'),avatar:p.avatar===true,updated:Math.max(0,Number(p.updated)||0)};
+    z.completed=Math.min(50,Math.max(0,Math.floor(Number(x.completed)||0)));
+    for(const k of [0,10,20,30,40,50])if(x.milestones&&Object.prototype.hasOwnProperty.call(x.milestones,k)){const v=x.milestones[k];z.milestones[k]=typeof v==='string'&&Number.isFinite(Date.parse(v))?v:null;}
+    return z;
+  }
+  function jc144Read(){try{return jc144Clean(JSON.parse(lsGet(jc144Key())||'null'));}catch(_){return jc144Empty()}}
+  function jc144Write(c){lsSet(jc144Key(),JSON.stringify(jc144Clean(c)));}
+  function jc144Merge(a,b){
+    a=jc144Clean(a);b=jc144Clean(b);const out={profile:a.profile.updated>=b.profile.updated?a.profile:b.profile,completed:Math.max(a.completed,b.completed),milestones:{}};
+    for(const k of [0,10,20,30,40,50]){const dates=[a.milestones[k],b.milestones[k]].filter(Boolean).sort();if(k in a.milestones||k in b.milestones)out.milestones[k]=dates[0]||null;}
+    return out;
+  }
+  function jc144Earned(state){
+    const wins=Object.keys(state?.best||{}).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=50);
+    // Unlocked N means completed N-1 in the existing win-only progression.
+    return Math.min(50,Math.max(0,Math.floor(Number(state?.unlocked)||1)-1,...wins));
+  }
+  function jc144Rank(n){return jc144Ranks.slice().reverse().find(r=>n>=r.level)||jc144Ranks[0];}
+  function jc144Progress(state){
+    const c=jc144Read(),n=Math.max(c.completed,jc144Earned(state));c.completed=n;
+    for(const k of [0,10,20,30,40,50])if(n>=k&&!(k in c.milestones))c.milestones[k]=null;
+    jc144Write(c);return c;
+  }
+  let jc144AvatarURL='',jc144AvatarKey='',jc144ProfileKey='',jc144Pending=null;
+  const jc144Countries='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+  const jc144CountryName=code=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code)||code}catch(_){return code}};
+  const countrySelect=$('jc144Country');for(const code of ['--',...jc144Countries.sort((a,b)=>jc144CountryName(a).localeCompare(jc144CountryName(b)))]){const el=document.createElement('option');el.value=code;el.textContent=code==='--'?'Select country':jc144CountryName(code)+' ('+code+')';countrySelect.append(el);}
+  function jc144LoadForm(c){
+    const p=c.profile;$('jc144InputName').value=p.name||pilot?.callsign||'';$('jc144Country').value=p.country==='--'?(pilot?.country||'--'):p.country;
+    for(const [id,k] of [['Gender','gender'],['HairStyle','hairstyle'],['Skin','skin'],['Hair','hair'],['Eyes','eyes'],['Uniform','uniform']])$('jc144'+id).value=p[k];
+  }
+  function jc144Form(){const old=jc144Read().profile;return jc144Clean({profile:{name:$('jc144InputName').value,country:$('jc144Country').value,gender:$('jc144Gender').value,hairstyle:$('jc144HairStyle').value,skin:$('jc144Skin').value,hair:$('jc144Hair').value,eyes:$('jc144Eyes').value,uniform:$('jc144Uniform').value,avatar:old.avatar,updated:Date.now()}}).profile;}
+  function jc144Draw(p,rank,force=false){
+    const key=JSON.stringify([jc144Key(),p.gender,p.hairstyle,p.skin,p.hair,p.eyes,p.uniform,rank.stripes]);
+    if(!force&&key===jc144AvatarKey&&jc144AvatarURL)return true;
+    let url=null;try{url=frame.contentWindow?.__jc144Avatar?.({...p,stripes:rank.stripes})}catch(_){}
+    if(!url?.startsWith('data:image/png'))return false;
+    jc144AvatarKey=key;jc144AvatarURL=url;$('jc144Avatar').src=url;$('jc144Avatar').hidden=false;$('jc144Download').disabled=false;return true;
+  }
+  function jc144Render(state){
+    const key=jc144Key(),c=jc144Progress(state),p=c.profile,r=jc144Rank(c.completed),next=jc144Ranks.find(x=>x.level>c.completed);
+    if(jc144ProfileKey!==key){jc144ProfileKey=key;jc144Pending=null;jc144AvatarKey=jc144AvatarURL='';$('jc144Avatar').hidden=true;$('jc144Download').disabled=true;$('jc144Edit').hidden=true;jc144LoadForm(c);}
+    $('jc144Name').textContent=(p.name||pilot?.callsign||'Guest Pilot')+(p.country!=='--'?' · '+jc144CountryName(p.country):'');
+    $('jc144Rank').textContent=r.name;$('jc144Stripes').textContent='▬'.repeat(r.stripes);
+    $('jc144Next').textContent=next?'Complete Level '+next.level+' for '+next.name:c.completed<50?'Captain · complete Level 50 for graduation':'Captain · Level 50 completed';
+    $('jc144Progress').style.width=Math.min(100,100*c.completed/40)+'%';
+    const list=$('jc144Milestones');list.replaceChildren();
+    for(const x of [...jc144Ranks,{level:50,name:'All 50 levels completed'}]){const row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('small'),earned=c.completed>=x.level;a.textContent=(earned?'✓ ':'○ ')+x.name;b.textContent=earned?(c.milestones[x.level]?new Date(c.milestones[x.level]).toLocaleDateString():'Earned · date not recorded'):'Complete Level '+x.level;row.append(a,b);list.append(row);}
+    if(p.avatar&&$('jc144Edit').hidden&&cloudView==='cloud'&&$('shade').classList.contains('show'))jc144Draw(p,r);
+  }
+  $('jc144EditOpen').onclick=()=>{const el=$('jc144Edit');el.hidden=!el.hidden;if(!el.hidden)jc144LoadForm(jc144Read())};
+  $('jc144Generate').onclick=()=>{
+    const p=jc144Form(),r=jc144Rank(jc144Read().completed);
+    if(jc144Draw(p,r,true)){jc144Pending={...p,avatar:true};$('jc144Status').textContent='3D avatar generated. Save Profile to keep it.';}
+    else $('jc144Status').textContent='3D renderer is not ready or WebGL is unavailable. Open the game and try again.';
+  };
+  $('jc144Save').onclick=async()=>{
+    const c=jc144Read(),p=jc144Form();p.avatar=true;jc144Pending=null;c.profile=p;if(!c.milestones[0])c.milestones[0]=new Date().toISOString();jc144Write(c);
+    $('jc144Edit').hidden=true;$('jc144Status').textContent='Profile saved on this device.';jc144Render(currentNativeSave());
+    if(db&&user&&pilot){try{if(p.country!=='--'&&p.country!==pilot.country){const r=await db.from('jetline_cloud_pilots').update({country:p.country}).eq('id',user.id);if(r.error)throw r.error;pilot.country=p.country;}await backUp(true);$('jc144Status').textContent='Profile saved; cloud backup requested.';}catch(_){$('jc144Status').textContent='Saved locally; cloud sync unavailable.';}}
+  };
+  $('jc144Download').onclick=()=>{if(jc144AvatarURL){const a=document.createElement('a');a.download='Jetline-pilot-avatar.png';a.href=jc144AvatarURL;a.click();}};
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='jc144-completion'||e.data.outcome!=='win')return;
+    const n=Number(e.data.level);if(!Number.isInteger(n)||n<1||n>50)return;
+    const expected=pilot?.callsign||null;if(expected&&e.data.account!==expected)return;if(!expected&&e.data.account)return;
+    const c=jc144Read(),prior=c.completed,before=jc144Rank(prior);c.completed=Math.max(c.completed,n);
+    const now=new Date().toISOString();for(const k of [0,10,20,30,40,50])if(c.completed>=k&&!(k in c.milestones))c.milestones[k]=k===n?now:null;else if(k===n&&!c.milestones[k])c.milestones[k]=now;
+    jc144Write(c);const after=jc144Rank(c.completed);jc144Render(currentNativeSave());
+    if(after.level>before.level||(n===50&&prior<50)){const pop=$('jc144Promotion');pop.textContent=after.level>before.level?'PROMOTED · '+after.name+' · Level '+n+' completed':'MILESTONE · All 50 levels completed';pop.hidden=false;setTimeout(()=>pop.hidden=true,6500);}
+    if(pilot)backUp();
+  });
+
   function renderProfile(){
     $('signedOut').classList.toggle('hidden',!!user);
     $('signedIn').classList.toggle('hidden',!user);
     $('missingProfile').classList.toggle('hidden',!user||!!pilot);
     $('pilotName').textContent=pilot?pilot.callsign:(user?'FINISH PROFILE':'PILOT CLOUD');
-    $('signedInName').textContent=pilot?'Captain '+pilot.callsign:'Complete your cloud profile';
+    $('signedInName').textContent=pilot?jc144Rank(jc144Read().completed).name+' '+pilot.callsign:'Complete your cloud profile';
     $('signedInEmail').textContent=user?.email||'';
     const s=currentNativeSave()||{};
     $('ownLevel').textContent=String(Math.max(clamp(s.unlocked,1000),pilot?.level||1));
     const bs=s.best&&typeof s.best==='object'?Math.max(0,...Object.values(s.best).map(x=>clamp(x,1e9))):0;
     $('ownBest').textContent=formatNum(Math.max(bs,pilot?.best_score||0));
     $('ownFlights').textContent=formatNum(Math.max(clamp(s.flights,1e7),pilot?.flights||0));
+    jc144Render(s);
   }
   function openModal(view){cloudView=view;$('shade').classList.add('show');$('shade').setAttribute('aria-hidden','false');
     $('cloudPanel').classList.toggle('hidden',view!=='cloud');$('rankingPanel').classList.toggle('hidden',view!=='ranking');
@@ -575,7 +682,7 @@
   const flightScheduleCache=new Map(),flightSchedulePending=new Set(),flightScheduleQueue=[];
   let flightScheduleActive=0;
   const scheduleKey=p=>String(p?.callsign||'').trim().toUpperCase();
-  const flightSchedule=p=>jc142Match(p)||flightScheduleCache.get(scheduleKey(p))||null;
+  const flightSchedule=p=>flightScheduleCache.get(scheduleKey(p))||null;
   const pad2=n=>String(n).padStart(2,'0');
   function sgTime(value){
     if(!value||typeof value!=='string')return '—';
@@ -583,6 +690,8 @@
     return new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(d)+' SGT';
   }
   function flightTimeStatus(p,mode){
+    const event=jc143Event(p,mode==='departure'?'departures':'arrivals');if(event)return sgTime(new Date(event.t).toISOString())+' · OBSERVED';
+    if(window.JETLINE_CONFIG?.enableLicensedSchedules!==true)return 'Schedule unavailable';
     const data=flightSchedule(p);
     const k=scheduleKey(p);
     if(!data){return flightSchedulePending.has(k)?'Looking up…':'Not loaded';}
@@ -601,6 +710,7 @@
     return d?.status==='found'?sgTime(d[key]):'—';
   }
   function flightTimeCardLines(p){
+    if(window.JETLINE_CONFIG?.enableLicensedSchedules!==true)return ['DEPARTURE  '+flightTimeStatus(p,'departure'),'ARRIVAL  '+flightTimeStatus(p,'arrival'),'Observed runway events, not official gate times.'].join('\n');
     const d=flightSchedule(p);
     const k=scheduleKey(p);
     if(!d)return flightSchedulePending.has(k)?'DEPARTURE  Looking up…\nARRIVAL  Looking up…':'DEPARTURE  Not loaded\nARRIVAL  Not loaded';
@@ -635,7 +745,7 @@
         });
     }
   }
-  function queueFlightSchedules(flights){
+  function queueFlightSchedules(flights){if(window.JETLINE_CONFIG?.enableLicensedSchedules!==true)return 0;
     let added=0;
     for(const p of flights){
       const k=scheduleKey(p);
@@ -1558,7 +1668,7 @@ function drawAircraftTrail(ctx,p,g,now){
       if(!response.ok)throw new Error(d?.error||`Server returned ${response.status}`);
       if(!Array.isArray(d?.aircraft)||d?.airport?.icao!==requested)throw new Error('Unexpected radar data');
       if(id!==radarRequestId||requested!==radarAirport||!radarOpenState)return;
-      radarData=d;
+      jc143Observe(d);radarData=d;
       radarLastFetchMs=Date.now();radarLastFailMs=0;
       const activeFlight=taxiFlightAirport();
       if(activeFlight?.code===requested)deliverAirportRadar(d,activeFlight);
@@ -2220,7 +2330,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=142'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=144'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
@@ -2298,59 +2408,87 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
     routeFeedback('Search by ICAO, airport name, city or country.');
   }
   function routeClosePicker(){routeOpen=false;$('routeShade').classList.remove('show');$('routeShade').setAttribute('aria-hidden','true')}
-  const jc142Boards=new Map();
-  const jc142Normalize=v=>String(v||'').trim().toUpperCase();
-  function jc142Match(p){
-   const k=jc142Normalize(p?.callsign);if(!k)return null;
-   const now=Date.now(),candidates=[];
-   for(const d of jc142Boards.values()){
-    if(now-Date.parse(d.asOf)>600000)continue;
-    for(const row of [...d.departures,...d.arrivals]){
-     if(![row.callsign,row.icaoFlight,row.flight].map(jc142Normalize).includes(k))continue;
-     if(row.flightStatus==='CANCELLED')continue;
-     const a=Date.parse(row.actualOut||row.estimatedOut||row.scheduledOut),b=Date.parse(row.actualIn||row.estimatedIn||row.scheduledIn);
-     if(!Number.isFinite(a)||!Number.isFinite(b)||now<a-7200000||now>b+7200000)continue;
-     if(p.registration&&row.registration&&jc142Normalize(p.registration)!==jc142Normalize(row.registration))continue;
-     candidates.push(row);
-    }
-   }
-   const unique=new Map(candidates.map(r=>[[r.icaoFlight||r.callsign||r.flight,r.origin,r.destination,r.scheduledOut].join('|'),r]));
-   return unique.size===1?[...unique.values()][0]:null;
+  // v143: observations only, no schedule subscription. Track raw receiver fixes,
+  // never animated/predicted positions, and require a plausible runway transition.
+  const jc143Logs=new Map(),jc143Tracks=new Map(),jc143Snapshots=new Map(),jc143Busy=new Set();
+  const jc143Norm=v=>String(v||'').trim().toUpperCase();
+  const jc143Km=(a,b)=>Math.hypot((a[0]-b[0])*111.195,(a[1]-b[1])*111.195*Math.cos(b[0]*Math.PI/180));
+  function jc143Strip(p,runways){
+    return (runways||[]).some(r=>{
+      if(!Array.isArray(r.a)||!Array.isArray(r.b))return false;
+      const k=111.195*Math.cos(r.a[0]*Math.PI/180),x=(p.lon-r.a[1])*k,y=(p.lat-r.a[0])*111.195,u=(r.b[1]-r.a[1])*k,v=(r.b[0]-r.a[0])*111.195,n=u*u+v*v;
+      if(n<.1)return false;const t=Math.max(0,Math.min(1,(x*u+y*v)/n));
+      return Math.hypot(x-t*u,y-t*v)<(p.onGround?.32:1.4);
+    });
   }
-  let jc142Airport='WSSS',jc142Mode='departures',jc142Req=0,jc142Timer=null;
-  const jc142Panel=$('jc142Board'),jc142Time=(x,zone)=>{if(!x||!Number.isFinite(Date.parse(x)))return '—';try{return new Intl.DateTimeFormat('en-GB',{timeZone:zone||'UTC',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(x));}catch(_){return new Date(x).toISOString().slice(0,16).replace('T',' ')}};
-  function jc142Render(d){
-    const body=$('jc142Rows');body.replaceChildren();
-    const dep=jc142Mode==='departures',rows=(d?.[jc142Mode]||[]).slice().sort((a,b)=>Date.parse(a[dep?'scheduledOut':'scheduledIn']||0)-Date.parse(b[dep?'scheduledOut':'scheduledIn']||0));
-    const zone=jc142Airport==='WSSS'?'Asia/Singapore':'UTC';
-    $('jc142Zone').textContent=zone==='UTC'?'UTC':'Singapore time (SGT)';
-    for(const f of rows){
-      const r=document.createElement('tr'),values=[f.flight||'—',f.airline||'—',dep?(f.destinationName||f.destination):(f.originName||f.origin),jc142Time(dep?f.scheduledOut:f.scheduledIn,zone),jc142Time(dep?f.actualOut||f.estimatedOut:f.actualIn||f.estimatedIn,zone),(dep?f.actualOut:f.actualIn)?'ACTUAL':(dep?f.estimatedOut:f.estimatedIn)?'ESTIMATED':(f.flightStatus||'SCHEDULED')];
-      if(f.flightStatus==='CANCELLED')values[5]='CANCELLED';
-      for(const val of values){const c=document.createElement('td');c.textContent=val||'—';r.append(c)}body.append(r);
+  function jc143Observe(d){
+    const airport=jc143Norm(typeof d?.airport==='string'?d.airport:d?.airport?.icao),stamp=Date.parse(d?.asOf||d?.fetchedAt);
+    if(!/^[A-Z0-9]{4}$/.test(airport)||!Number.isFinite(stamp)||Math.abs(Date.now()-stamp)>95000||!Array.isArray(d.aircraft))return false;
+    const old=jc143Snapshots.get(airport);if(old&&stamp<=old.stamp)return true;
+    const ref=Array.isArray(d.reference)?d.reference:[Number(airports[airport]?.lat),Number(airports[airport]?.lon)];
+    const strips=(Array.isArray(d.runways)&&d.runways.length?d.runways:SG_AIRFIELDS[airport]?.runways||runwayLookup.get(airport)||[]).filter(r=>Array.isArray(r.a)&&Array.isArray(r.b));
+    const tracks=jc143Tracks.get(airport)||new Map(),logs=jc143Logs.get(airport)||[];
+    const current=[];
+    for(const p of d.aircraft){
+      const id=jc143Norm(p.hex||p.id),cs=jc143Norm(p.callsign),age=Number(p.seenPos);
+      if(!id||!cs||!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||!Number.isFinite(age)||age<0||age>20||typeof p.onGround!=='boolean'||p.simulated||p.predicted||p.localLanding)continue;
+      const t=stamp-age*1000,km=ref.every(Number.isFinite)?jc143Km([p.lat,p.lon],ref):Number(p.km),alt=p.altFt==null?null:Number(p.altFt),speed=Number(p.speedKt)||0,vr=Number(p.verticalRate)||0,strip=jc143Strip(p,strips);
+      const q={id,cs,t,km,alt,speed,vr,strip,ground:p.onGround,registration:jc143Norm(p.registration),type:jc143Norm(p.type),origin:jc143Norm(p.origin||p.originIcao||p.originIata),destination:jc143Norm(p.destination||p.destinationIcao||p.destinationIata)};
+      if(!Number.isFinite(km)||km>50)continue;
+      const prev=tracks.get(id);
+      if(prev&&t>prev.t&&t-prev.t<=90000&&prev.cs===cs&&prev.ground!==q.ground&&prev.strip&&q.strip&&strips.length&&(!prev.registration||!q.registration||prev.registration===q.registration)){
+        const air=q.ground?prev:q,ground=q.ground?q:prev,dep=!q.ground;
+        if(Number.isFinite(air.alt)&&air.alt<2500&&air.alt>=-100&&air.speed>=65&&ground.speed>=15&&ground.speed<=200&&((dep&&air.vr>=100)||(!dep&&air.vr<=-100))){
+          const kind=dep?'departures':'arrivals';
+          if(!logs.some(r=>r.id===id&&r.kind===kind&&Math.abs(t-r.t)<300000))logs.push({...q,kind,t,from:prev.t,event:dep?'TAKEOFF OBSERVED':'LANDING OBSERVED'});
+        }
+      }
+      if(!prev||t>prev.t)tracks.set(id,q);
+      if(!q.ground&&q.alt!=null&&q.alt<10000&&q.km<=30&&Math.abs(q.vr)>=150)current.push({...q,kind:q.vr>0?'departures':'arrivals',event:q.vr>0?'NEARBY CLIMB':'NEARBY DESCENT'});
     }
-    if(!rows.length){const r=document.createElement('tr'),c=document.createElement('td');c.colSpan=6;c.textContent='No schedule records returned.';r.append(c);body.append(r);}
+    for(const [id,q] of tracks)if(stamp-q.t>120000)tracks.delete(id);
+    jc143Logs.set(airport,logs.filter(r=>stamp-r.t<21600000).slice(-300));jc143Tracks.set(airport,tracks);jc143Snapshots.set(airport,{stamp,current,source:String(d.source||'ADS-B receiver')});
+    if(!jc142Panel.hidden&&airport===jc142Airport)jc143Render();
+    return true;
+  }
+  function jc143Event(p,kind){
+    const id=jc143Norm(p?.hex||p?.id),cs=jc143Norm(p?.callsign);if(!id||!cs)return null;
+    const candidates=[];for(const logs of jc143Logs.values())for(const r of logs)if(r.id===id&&r.cs===cs&&r.kind===kind&&Date.now()-r.t<21600000)candidates.push(r);
+    return candidates.sort((a,b)=>b.t-a.t)[0]||null;
+  }
+  let jc142Airport='WSSS',jc142Mode='departures',jc142Timer=null;
+  const jc142Panel=$('jc142Board');
+  function jc143Time(t){return Number.isFinite(t)?new Intl.DateTimeFormat('en-GB',{timeZone:jc142Airport==='WSSS'?'Asia/Singapore':'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(t)):'—';}
+  function jc143Render(){
+    const body=$('jc142Rows');body.replaceChildren();
+    const snapshot=jc143Snapshots.get(jc142Airport),dep=jc142Mode==='departures',logs=(jc143Logs.get(jc142Airport)||[]).filter(r=>r.kind===jc142Mode).sort((a,b)=>b.t-a.t);
+    const near=(snapshot&&Date.now()-snapshot.stamp<95000?snapshot.current:[]).filter(r=>r.kind===jc142Mode&&!logs.some(e=>e.id===r.id&&e.cs===r.cs&&Math.abs(e.t-r.t)<300000)).sort((a,b)=>a.km-b.km);
+    $('jc142Zone').textContent=jc142Airport==='WSSS'?'Singapore time (SGT)':'UTC';
+    $('jc142Status').textContent=snapshot?'Last receiver snapshot '+jc143Time(snapshot.stamp)+' · '+(Date.now()-snapshot.stamp<95000?'fresh':'stale')+' · '+logs.length+' observed runway events · '+near.length+' nearby contacts.':'Waiting for receiver data…';
+    for(const f of [...logs,...near]){
+      const row=document.createElement('tr'),route=routeSource({callsign:f.cs}),other=dep?(f.destination||route?.destination):(f.origin||route?.origin);
+      const values=[planeFlightNo({callsign:f.cs}),f.type||'—',other||'—','—',f.from?jc143Time(f.from)+' – '+jc143Time(f.t):jc143Time(f.t),f.event];
+      for(const val of values){const c=document.createElement('td');c.textContent=val;row.append(c)}body.append(row);
+    }
+    if(!body.children.length){const row=document.createElement('tr'),c=document.createElement('td');c.colSpan=6;c.textContent='No qualifying observations yet. Monitoring continues while the game or board is open.';row.append(c);body.append(row);}
   }
   async function jc142Load(){
     if(jc142Panel.hidden)return;
-    const airport=jc142Airport,id=++jc142Req;
-    $('jc142External').href='https://www.airnavradar.com/data/airports/'+airport;
-    $('jc142Status').textContent='Checking AirNav schedule service…';
+    const airport=jc142Airport;if(jc143Busy.has(airport))return;
+    jc143Busy.add(airport);$('jc142External').href='https://www.airnavradar.com/data/airports/'+airport;
     try{
-      const r=await fetch('/api/airport-schedules?airport='+encodeURIComponent(airport),{signal:AbortSignal.timeout(15000)});
-      const d=await r.json();if(id!==jc142Req)return;
-      if(!r.ok||d.status!=='found'||!Array.isArray(d.departures)||!Array.isArray(d.arrivals))throw Error(d.message||'Schedule service unavailable');
-      jc142Boards.set(airport,d);jc142Render(d);
-      $('jc142Status').textContent='AirNav Radar · fetched '+jc142Time(d.asOf,'Asia/Singapore')+' SGT · scheduled and available estimated/actual data';
-      if(radarOpenState)renderRadar();
-    }catch(e){if(id!==jc142Req)return;const d=jc142Boards.get(airport);if(d&&Date.now()-Date.parse(d.asOf)<600000){jc142Render(d);$('jc142Status').textContent='Refresh unavailable · cached snapshot';}else{$('jc142Rows').replaceChildren();$('jc142Status').textContent='Schedule feed not available. Open AirNav directly for current information.';}}
+      const prior=jc143Snapshots.get(airport);if(prior&&Date.now()-prior.stamp<12000){jc143Render();return;}
+      const r=await fetch('/api/live-traffic?airport='+encodeURIComponent(airport),{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      const d=await r.json();if(!r.ok||!jc143Observe(d))throw Error('No fresh receiver snapshot');
+      if(airport===jc142Airport)jc143Render();
+    }catch(e){if(airport===jc142Airport){jc143Render();$('jc142Status').textContent='Receiver unavailable · showing retained observations only. No schedule times invented.';}}finally{jc143Busy.delete(airport);}
   }
-  $('jc142Open').onclick=()=>{const plan=routeGameChoice();jc142Airport=plan.dep||'WSSS';$('jc142Select').replaceChildren();for(const code of new Set(['WSSS',plan.dep,plan.arr].filter(x=>/^[A-Z0-9]{4}$/.test(x||'')))){const o=document.createElement('option');o.value=o.textContent=code;$('jc142Select').append(o)}$('jc142Select').value=jc142Airport;jc142Panel.hidden=false;jc142Load();clearInterval(jc142Timer);jc142Timer=setInterval(jc142Load,300000);};
-  $('jc142Close').onclick=()=>{jc142Panel.hidden=true;jc142Req++;clearInterval(jc142Timer);};
-  $('jc142Select').onchange=()=>{jc142Airport=$('jc142Select').value;$('jc142Rows').replaceChildren();jc142Load()};
-  for(const mode of ['departures','arrivals'])$('jc142'+mode).onclick=()=>{jc142Mode=mode;for(const m of ['departures','arrivals'])$('jc142'+m).setAttribute('aria-pressed',String(m===mode));jc142Render(jc142Boards.get(jc142Airport));};
+  $('jc142Open').onclick=()=>{const plan=routeGameChoice();jc142Airport=plan.dep||'WSSS';$('jc142Select').replaceChildren();for(const code of new Set(['WSSS',plan.dep,plan.arr].filter(x=>/^[A-Z0-9]{4}$/.test(x||'')))){const o=document.createElement('option');o.value=o.textContent=code;$('jc142Select').append(o)}$('jc142Select').value=jc142Airport;jc142Panel.hidden=false;jc143Render();jc142Load();clearInterval(jc142Timer);jc142Timer=setInterval(jc142Load,15000);};
+  $('jc142Close').onclick=()=>{jc142Panel.hidden=true;clearInterval(jc142Timer);};
+  $('jc142Select').onchange=()=>{jc142Airport=$('jc142Select').value;jc143Render();jc142Load()};
+  for(const mode of ['departures','arrivals'])$('jc142'+mode).onclick=()=>{jc142Mode=mode;for(const m of ['departures','arrivals'])$('jc142'+m).setAttribute('aria-pressed',String(m===mode));jc143Render();};
   $('jc142Refresh').onclick=jc142Load;
-
+  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='jc143-observed-traffic')jc143Observe(e.data.snapshot);});
   $('routeOpen').onclick=routeOpenPicker;
   $('routeClose').onclick=routeClosePicker;
   $('routeShade').addEventListener('pointerdown',e=>{if(e.target===$('routeShade'))routeClosePicker()});
@@ -2436,6 +2574,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
     return pair&&Array.isArray(pair.a)&&Array.isArray(pair.b)?[pair.a,pair.b]:null;
   }
   function deliverAirportRadar(d,current){
+    jc143Observe(d);
     if(!gameLoaded||!d?.aircraft||!current)return;
     const native=flightApi();
     native?.setAirportTraffic?.({airport:current.code,reference:[current.lat,current.lon],
@@ -2602,6 +2741,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
     const existing=accounts.users[pilot.callsign]||{};
     const imported=remote&&typeof remote==='object'?savedFields(remote):{};
     const merged=Object.keys(imported).length?mergeProgress(imported,existing):{...existing};
+    if(imported.jc144Career)jc144Write(jc144Merge(jc144Read(),imported.jc144Career));
     accounts.users[pilot.callsign]={
       ...merged,name:pilot.callsign,
       // Native-game PIN login is not used. Authentication is handled by Supabase.
@@ -2945,5 +3085,5 @@ setInterval(tick,500);
 window.__jc139RadioStatus=()=>({running:enabled,mode:$('jc139Mode').value,frequency:$('jc139RadioFreq').textContent,last:$('jc139RadioLast').textContent,status:lastStatus});
 })();
 </script>
-</body>
+<div id="jc144Promotion" role="status" hidden></div></body>
 </html>
