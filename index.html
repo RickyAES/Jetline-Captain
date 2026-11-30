@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v170 · World Pilots</title>
+  <title>Jetline Captain v172 · World Pilots</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -307,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">BADGES</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v170</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v172</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -477,6 +477,7 @@
           <canvas id="radarCanvas" width="520" height="520" aria-label="Geographically aligned airport radar with live aircraft and real coastlines."></canvas>
           <div class="radarMapStyle" role="group" aria-label="Map appearance">
             <button id="radarCoastMode" type="button" aria-pressed="true" title="Accurate luminous geographic coastlines">COAST</button>
+            <button id="jc172Follow" type="button" title="Follow your aircraft during flight">FOLLOW FLIGHT</button>
             <button id="radarStreetMode" type="button" aria-pressed="false" title="Detailed OpenStreetMap map where online">STREETS</button>
           </div>
           <div id="radarMapAttribution"><span id="radarMapAttributionText">Coastlines: GSHHG</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" title="Map data licence">© OSM</a></div>
@@ -1080,6 +1081,7 @@
   }
   $('radarCoastMode').onclick=()=>setRadarMapMode('coast');
   $('radarStreetMode').onclick=()=>setRadarMapMode('streets');
+  $('jc172Follow').onclick=()=>{radarManualAirport=false;radarData=null;radarLastFetchMs=0; $('radarFilter').value='ALL';loadRadar();drawRadar();};
   // Web Mercator projection shared by coastlines, OSM tiles, runway ends and ADS-B markers.
   function mercY(lat){
     const r=Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/180;
@@ -1088,7 +1090,19 @@
   // Singapore overview centres on the island, not on Changi's runway midpoint.
   // At <=15 km range, return to the selected airport for runway-level detail.
   // For all other world airports, always use that airport's real coordinates.
+  let jc172FollowCache={at:0,value:null};
+  function jc172FollowGeo(){
+    if(radarManualAirport)return null;
+    const now=performance.now();if(now-jc172FollowCache.at<100)return jc172FollowCache.value;
+    jc172FollowCache={at:now,value:null};
+    try{const own=frame.contentWindow?.__jcGlobeRoute132?.();
+      if(gameInfo()?.st==='play'&&own?.phase==='route'&&own.plane?.every(Number.isFinite))
+        return jc172FollowCache.value={lat:own.plane[0],lon:own.plane[1],name:'Current aircraft position'};
+    }catch(_){}
+    return null;
+  }
   function radarDisplayCenter(){
+    const follow=jc172FollowGeo();if(follow)return follow;
     const airport=airports[radarAirport]||SG_AIRFIELDS[radarAirport]||{lat:1.3501,lon:103.9947};
     const sg=['SGALL','WSSS','WSSL','WSAP'].includes(radarAirport);
     return radarAirport==='SGALL' ? {lat:1.36,lon:103.82} : airport;
@@ -1218,6 +1232,27 @@
     }
     ctx.restore();
   }
+  let jc172MapCache=null;
+  function jc172DrawSharedTerrain(ctx,g,center){
+    try{
+      const get=frame.contentWindow?.__jc172TerrainMap;
+      if(typeof get!=='function')return false;
+      const step=Math.min(.05,radarScale/111.195/8),lonStep=step/Math.max(.03,Math.cos(center.lat*Math.PI/180));
+      const lat=Math.round(center.lat/step)*step,lon=Math.round(center.lon/lonStep)*lonStep;
+      const key=radarScale+'|'+lat.toFixed(5)+'|'+lon.toFixed(5);
+      if(jc172MapCache?.key!==key){
+        const extent=radarScale/(40075.016686*Math.max(.03,Math.cos(lat*Math.PI/180)))*1.4;
+        const image=get((lon+180)/360,mercY(lat),extent,192);
+        if(!image)return false;
+        jc172MapCache={key,image,lat,lon,extent};
+      }
+      const c=jc172MapCache,scale=40075.016686*Math.max(.03,Math.cos(center.lat*Math.PI/180))*g.R/radarScale;
+      const q=geoPoint(c.lat,c.lon,g),size=c.extent*2*scale;
+      ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(c.image,q.x-size/2,q.y-size/2,size,size);ctx.restore();
+      $('radarMapAttributionText').textContent='Natural Earth · shared scenery coastline';
+      return true;
+    }catch(_){return false;}
+  }
   function drawGeoCoastlines(ctx,g){
     if(!geoSegments)return;
     const c=radarDisplayCenter();if(!c)return;
@@ -1318,21 +1353,22 @@
 
   const radKm=(lat,lon,lat0,lon0)=>{
     const north=(lat-lat0)*111.195;
-    const east=(lon-lon0)*111.195*Math.cos(lat0*Math.PI/180);
+    const east=(((lon-lon0+540)%360)-180)*111.195*Math.cos(lat0*Math.PI/180);
     return {north,east};
   };
   const radarFlights=()=>{
     // Clip against the *display* centre; previous code filtered around WSSS
     // even when the map was showing the entire Singapore island.
     const centre=radarDisplayCenter();
-    const all=(radarData?.aircraft||[])
+    const matching=jc172FollowGeo()?radarData?.airport?.icao==='ENRT':radarData?.airport?.icao===radarAirport;
+    const all=(matching?radarData?.aircraft||[]:[])
       .filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon))
       .map(animatedPlane)
       .filter(p=>{
         const rel=radKm(p.lat,p.lon,centre.lat,centre.lon);
         return Math.hypot(rel.north,rel.east)<=radarScale+0.05;
       });
-    const mode=$('radarFilter').value;
+    const mode=jc172FollowGeo()?'ALL':$('radarFilter').value;
     const close=all.filter(p=>radarAirport==='SGALL'||p.nearAirport===radarAirport);
     if(mode==='SGGND')return close.filter(p=>p.groundAtAirport);
     if(mode==='SGARR')return close.filter(p=>p.trafficPhase==='DESCENDING');
@@ -1977,22 +2013,22 @@ function drawAircraftTrail(ctx,p,g,now){
   async function loadRadar(){
     if(!radarOpenState||radarBusy||!airports[radarAirport])return;
     radarBusy=true;
-    const requested=radarAirport,id=++radarRequestId;
+    const requested=radarAirport,id=++radarRequestId,follow=jc172FollowGeo(),queryCode=follow?'ENRT':requested;
     $('radarRefresh').disabled=true;
-    radarStatus(`Requesting real ADS-B positions around ${airports[requested].name}…`);
+    radarStatus(`Requesting real ADS-B positions around ${follow?follow.name:airports[requested].name}…`);
     try{
-      const airport=airports[requested];
-      const params=new URLSearchParams({airport:requested});
+      const airport=follow||airports[requested];
+      const params=new URLSearchParams({airport:queryCode});
       params.set('lat',String(airport.lat));params.set('lon',String(airport.lon));params.set('name',String(airport.name));
       const response=await fetch(`/api/radar?${params.toString()}`,{cache:'no-store'});
       let d=null;try{d=await response.json()}catch{}
       if(!response.ok)throw new Error(d?.error||`Server returned ${response.status}`);
-      if(!Array.isArray(d?.aircraft)||d?.airport?.icao!==requested)throw new Error('Unexpected radar data');
-      if(id!==radarRequestId||requested!==radarAirport||!radarOpenState)return;
+      if(!Array.isArray(d?.aircraft)||d?.airport?.icao!==queryCode)throw new Error('Unexpected radar data');
+      if(id!==radarRequestId||requested!==radarAirport||!radarOpenState||!!jc172FollowGeo()!==!!follow)return;
       jc143Observe(d);radarData=d;
       radarLastFetchMs=Date.now();radarLastFailMs=0;
       const activeFlight=taxiFlightAirport();
-      if(activeFlight?.code===requested)deliverAirportRadar(d,activeFlight);
+      if(!follow&&activeFlight?.code===requested)deliverAirportRadar(d,activeFlight);
       const stamp=Date.parse(d.asOf||d.fetchedAt);
       const when=Number.isFinite(stamp)?new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'unknown time';
       const groundReports=requested==='WSSS'?d.aircraft.filter(p=>p.groundAtChangi).length:0;
@@ -2085,12 +2121,14 @@ function drawRadar(){
   }}
   // Real geographic map aligned to airport coordinates — no invented Singapore outline.
   ctx.save();ctx.beginPath();ctx.rect(g.cx-g.R,g.cy-g.R,g.R*2,g.R*2);ctx.clip();
-  const isSingaporeMap=['SGALL','WSSS','WSSL','WSAP'].includes(radarAirport);
+  const follow=jc172FollowGeo();
+  const isSingaporeMap=!follow&&['SGALL','WSSS','WSSL','WSAP'].includes(radarAirport);
   if(radarMapMode==='streets'||(!isSingaporeMap&&!(geoSegments?.length)))drawStreetMap(ctx,g);
   else if(isSingaporeMap)drawSingaporeCoastMap(ctx,g);
   // The coarse GSHHG shoreline is retained outside Singapore only. Drawing it
   // above Singapore's modern OSM coast would make Changi appear outside the island.
-  if(!isSingaporeMap)drawGeoCoastlines(ctx,g);
+  if(follow&&radarMapMode==='coast'){if(!jc172DrawSharedTerrain(ctx,g,follow))drawGeoCoastlines(ctx,g);}
+  else if(!isSingaporeMap)drawGeoCoastlines(ctx,g);
   // background grid
   ctx.strokeStyle='rgba(57,103,120,.22)';ctx.lineWidth=1;
   for(let i=0;i<=10;i++){
@@ -2164,7 +2202,7 @@ function drawRadar(){
   const marker=markerAirport?geoPoint(markerAirport.lat,markerAirport.lon,g):{x:g.cx,y:g.cy};
   ctx.fillStyle='#ffbe75';ctx.beginPath();ctx.arc(marker.x,marker.y,3,0,2*Math.PI);ctx.fill();
   ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillStyle='#d8f6ff';
-  ctx.fillText(radarAirport+' · '+(airports[radarAirport]?.name||''),10,18);
+  ctx.fillText(follow?'FOLLOW FLIGHT · '+follow.lat.toFixed(3)+'°, '+follow.lon.toFixed(3)+'°':radarAirport+' · '+(airports[radarAirport]?.name||''),10,18);
   ctx.fillStyle='#8ecddd';ctx.fillText('ADS-B reports · estimated landing motion',10,35);
   ctx.save();ctx.beginPath();ctx.rect(g.cx-g.R,g.cy-g.R,g.R*2,g.R*2);ctx.clip();
   const layers=jc154Layers();
@@ -2677,7 +2715,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=162'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=172'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
@@ -2954,7 +2992,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
       if(taxiFlightAirport()?.code!==current.code)return; // Ignore stale airport response.
       taxiRadarLive=d;taxiRadarBackoffMs=0;
       deliverAirportRadar(d,current);
-      if(radarOpenState&&radarAirport===current.code&&!radarBusy){
+      if(radarOpenState&&radarAirport===current.code&&!radarBusy&&!jc172FollowGeo()){
         radarData=d;radarLastFetchMs=Date.now();
       if(!radarManualAirport&&taxiFlightAirport()?.code===radarAirport){
         const hold=gameInfo()?.runwaySignal;
@@ -3098,13 +3136,15 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
       // Native-game PIN login is not used. Authentication is handled by Supabase.
       salt:Number.isFinite(existing.salt)?existing.salt:0,
       hash:typeof existing.hash==='string'?existing.hash:'CLOUD_MANAGED',
-      unlocked:Math.max(1,clamp(merged.unlocked||pilot.level,1000)),
-      lastLevel:Math.max(1,clamp(merged.lastLevel||pilot.level,1000)),
+      unlocked:Math.max(1,clamp(merged.unlocked,101),clamp(pilot.level,101)),
+      lastLevel:Math.max(1,clamp(merged.flight&&merged.lastLevel?merged.lastLevel:Math.max(num(merged.unlocked),num(pilot.level)),100)),
       best:merged.best&&typeof merged.best==='object'?merged.best:{},
-      flights:clamp(merged.flights||pilot.flights,1e7),
+      flights:Math.max(clamp(merged.flights,1e7),clamp(pilot.flights,1e7)),
       wins:clamp(merged.wins,1e7),total:clamp(merged.total,1e9),
       created:existing.created||Date.now(),seen:Date.now()
     };
+    const restored=accounts.users[pilot.callsign];
+    restored.jc144Career=jc144Progress(restored);
     saveAccounts(accounts);
     lsSet(sessionKey,pilot.callsign);
   }
@@ -3191,7 +3231,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p)queueF
       const oldSave=await db.from('jetline_cloud_saves').select('game_state').eq('user_id',user.id).maybeSingle();
       if(oldSave.error)throw oldSave.error;
       const mergedState=mergeProgress(state,oldSave.data?.game_state||{});
-      const level=Math.max(1,clamp(mergedState.unlocked,1000),num(src.data?.level));
+      const level=Math.max(1,clamp(mergedState.unlocked,101),clamp(src.data?.level,101));
+      mergedState.unlocked=level;
+      mergedState.flights=Math.max(clamp(mergedState.flights,1e7),clamp(src.data?.flights,1e7));
+      const career=jc144Merge(jc144Read(),mergedState.jc144Career);
+      career.completed=Math.max(career.completed,jc144Earned(mergedState));
+      for(const k of [0,10,20,30,40,50,60,70,80,90,100])if(career.completed>=k&&!(k in career.milestones))career.milestones[k]=null;
+      mergedState.jc144Career=career; jc144Write(career);
       const bestScore=Math.max(scoreOf(mergedState),num(src.data?.best_score));
       const flights=Math.max(clamp(mergedState.flights,1e7),num(src.data?.flights));
       const save=await db.from('jetline_cloud_saves').upsert({user_id:user.id,game_state:mergedState,updated_at:new Date().toISOString()},{onConflict:'user_id'});
