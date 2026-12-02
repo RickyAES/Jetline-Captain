@@ -9229,6 +9229,43 @@ function jc175PreferredArrival(l,a,now=Date.now()){
  const item=d.details.get(key);if(item&&now-item.at<6*3600000)for(const r of item.rows){const x=jc175PublishedArrival(r,key,now,false);if(x)out.push(x);}
  return out.sort((a,b)=>Number(!!b.gate)-Number(!!a.gate)||Math.abs(a.when-now)-Math.abs(b.when-now))[0]||null;
 }
+// WSSS airline terminal fallback, checked 2026-12-02. Usual passenger
+// terminal only, never a claimed live gate or actual flight assignment.
+// Sources: Changi Airport baggage tracker / FAST airline tables,
+// Airportinformation.com/SIN/airlines, Singapore Airlines Changi guide,
+// Jetstar airport guide (21 Jan 2026), Lion Group (11 Nov 2025).
+const JC175_WSSS_TERMINALS={
+ T1:'CA AF PX PG BA CZ OQ EK FJ AY JL KL 8M QR TR SC ZH TK MF ZG QF'.split(' '),
+ T2:'AC AI IX NQ NX ET EY FY 6E JQ NH LH MH UB MM PR BI 3U JX LX TG UA'.split(' '),
+ T3:'NZ SB OZ BG CI MU QG KB BR GA GF SV UL TW BS VN'.split(' '),
+ T4:'8G AK CX 5J HU QZ 7C HO KE OM 9C FD GS 8B VJ PN ID OD SL D7'.split(' ')
+};
+const JC175_WSSS_TERMINAL_BY_AIRLINE=Object.fromEntries(Object.entries(JC175_WSSS_TERMINALS).flatMap(([t,codes])=>codes.map(code=>[code,[t]])));
+function jc175WsssAirlineTerminals(a){
+ const call=String(a?.operatingFlight||a?.callsign||a?.flight||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const prefix=call.match(/^([A-Z]{3})(?=\d)/)?.[1];
+ const override={MXD:'OD',BTK:'ID',TLM:'SL',JST:'JQ',TGW:'TR',SCO:'TR'};
+ const code=override[prefix]||jc166LiveCarrier(a);
+ if(code==='SQ')return ['T2','T3','T1']; // all three are permitted for SIA arrivals
+ return JC175_WSSS_TERMINAL_BY_AIRLINE[code]||[];
+}
+function jc175WsssGateGroups(gates,preferred,a){
+ const exact=preferred?.gate?gates.filter(st=>st.gate===preferred.gate):[];
+ const gateTerminal=preferred?.gate?jcChangiGateLookup.get(preferred.gate)?.terminal:null;
+ const prefix=preferred?.gate?({A:'T3',B:'T3',C:'T1',D:'T1',E:'T2',F:'T2',G:'T4',H:'T4'})[preferred.gate[0]]:null;
+ const terminal=gateTerminal||prefix||preferred?.terminal;
+ const group=(list,source)=>({gates:list,source});
+ if(terminal)return [group(exact,preferred.source),group(gates.filter(st=>st.terminal===terminal),'SIMULATED GATE · PUBLISHED TERMINAL')].filter(g=>g.gates.length);
+ const terms=jc175WsssAirlineTerminals(a);
+ if(terms.length){
+  // No cross-terminal spill for airlines with a known designated terminal.
+  // SIA is special: arrival can be T1, T2 or T3, with T2/T3 preferred in sim.
+  const primary=terms.length>1?terms.slice(0,2):terms;
+  return [group(gates.filter(st=>primary.includes(st.terminal)),'SIMULATED GATE · AIRLINE TERMINAL'),group(gates.filter(st=>terms.slice(primary.length).includes(st.terminal)),'SIMULATED GATE · AIRLINE TERMINAL')].filter(g=>g.gates.length);
+ }
+ return [group(gates,'SIMULATED AVAILABLE GATE · TERMINAL UNKNOWN')].filter(g=>g.gates.length);
+}
+window.__jc175WsssTerminalForFlight=a=>({airline:jc166LiveCarrier(a),terminals:jc175WsssAirlineTerminals(a),source:'USUAL AIRLINE TERMINAL · NOT LIVE ASSIGNMENT'});
 function jc175ArrivalReservations(airport){
  return [...jetTraffic.stableTracks.values()].map(t=>t.localLanding).filter(l=>l?.airport===airport&&l.gatePlan);
 }
@@ -9274,10 +9311,7 @@ function jc175ArrivalGatePlan(l,a,A,fx,fz){
   for(const m of fleet?.children||[])if(m.userData?.gate&&m.userData.source!=='SIMULATED_SCENERY_NOT_LIVE')occupied.add(m.userData.gate);
   const preferred=jc175PreferredArrival(l,a);
   const gates=jcChangiGateRegistry.filter(st=>!occupied.has(st.gate));
-  const exact=preferred?.gate?gates.filter(st=>st.gate===preferred.gate):[];
-  const terminal=preferred?.terminal||jcChangiGateLookup.get(preferred?.gate)?.terminal;
-  const terminalGates=terminal?gates.filter(st=>st.terminal===terminal):[];
-  const groups=[{gates:exact,source:preferred?.source},{gates:terminalGates,source:'SIMULATED GATE · PUBLISHED TERMINAL'},{gates,source:'SIMULATED AVAILABLE GATE'}].filter(g=>g.gates.length);
+  const groups=jc175WsssGateGroups(gates,preferred,a);
   for(const group of groups)for(const st0 of starts){
    const shortest=jc175GateShortest(graph,st0.i),options=[];
    for(const st of group.gates){
@@ -11019,7 +11053,7 @@ function jetTrafficDrawLiveContacts(dt){
   entry.group.userData.callsign=jetTrafficCallsign(a);
   entry.group.userData.onGround=target.localLanding?/ROLLOUT|TAXI|PARKED|HOLD FOR GATE/.test(target.stage):a.onGround;
   entry.group.userData.reportedSpeedKt=target.speedKt??a.speedKt;
-  entry.group.userData.stage=target.stage;entry.group.userData.gate=target.gate||null;entry.group.userData.gateSource=target.gateSource||null;entry.group.userData.parked=!!target.parked;
+  entry.group.userData.stage=target.stage;entry.group.userData.gate=target.gate||null;entry.group.userData.terminal=target.terminal||null;entry.group.userData.gateSource=target.gateSource||null;entry.group.userData.parked=!!target.parked;
   entry.group.userData.visualRunway=target.runway;
   entry.group.userData.approachDirection=target.runway;
   entry.group.userData.gameDeparture=a.id===jetTraffic.departureId;
