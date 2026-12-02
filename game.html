@@ -9992,7 +9992,7 @@ function jetTrafficDrawND(ctx,width,height,state,project,view){
  jcWxDrawND(ctx,width,height,state,project,view);jcEmDrawND(ctx,project,width,height);
  jetTrafficDrawWSSSNDRunways(ctx,project,width,height,state);
  const paint=(a,simulated=false)=>{
-  const target=simulated?{x:jetTraffic.plane?.position?.x,z:jetTraffic.plane?.position?.z}:
+  const target=a.simulatedDeparture?a:simulated?{x:jetTraffic.plane?.position?.x,z:jetTraffic.plane?.position?.z}:
    (jetTraffic.liveModels.get(a.id)||jetTrafficPosition(a,Date.now()));
   if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.z))return;
   let [x,y]=project(target.x,target.z);
@@ -10010,7 +10010,7 @@ function jetTrafficDrawND(ctx,width,height,state,project,view){
     }else{x=Math.max(24,Math.min(width-24,x));y=Math.max(66,Math.min(height-53,y));}
   }
   const grounded=simulated?false:!!a.onGround;
-  const color=simulated?'#ffbd73':grounded?'#ffd782':important?'#ffed9d':'#6df0fc';
+  const color=(simulated||a.simulatedDeparture)?'#ffbd73':grounded?'#ffd782':important?'#ffed9d':'#6df0fc';
   ctx.save();ctx.lineWidth=important?2.4:1.5;ctx.strokeStyle=color;ctx.fillStyle=color;
   ctx.shadowColor=color;ctx.shadowBlur=important?7:2;
   const sz=important?6:4.2;
@@ -10019,7 +10019,7 @@ function jetTrafficDrawND(ctx,width,height,state,project,view){
    ctx.beginPath();ctx.moveTo(x,y-sz+1);ctx.lineTo(x,y+sz-1);ctx.stroke();
   }
   ctx.restore();
-  const cs=simulated?'SIM JL01':jetTrafficCallsign(a);
+  const cs=a.simulatedDeparture?'SIM '+String(a.callsign).replace(/^SIM\s*/,''):simulated?'SIM JL01':jetTrafficCallsign(a);
   const distance=simulated?'TRAINING':(a.km.toFixed(1)+'km APT');
   const altitude=simulated?'SIM':grounded?'GND':(Math.round(a.altFt||0)+'ft');
   const localSim=!simulated&&!!jetTraffic.stableTracks.get(a.id)?.localLanding;
@@ -10051,6 +10051,7 @@ function jetTrafficDrawND(ctx,width,height,state,project,view){
   ctx.restore();
  };
  for(const a of selected)paint(a,false);
+ for(const a of window.__jc175DepartureRadar?.()||[])paint(a,false);
  // Only mark an unverified fallback as a simulation; never assign it a real callsign.
  // No untracked SIM traffic on the ND; game plane itself is separate.
  ctx.restore();
@@ -13228,6 +13229,23 @@ function jc175DepartureAudio(){
   sounds.push({id:v.a.id,distance,thrust:p.thrust,thrustMode:p.thrust===1?'TAKEOFF':'TAXI',stage:p.stage,phase:p.onGround?'GROUND':'CLIMBING',onGround:p.onGround,speedKt:p.speedKt,simulated:true,pan:Math.max(-1,Math.min(1,(p.x-ui.position.x)/Math.max(100,distance*.72)))});
  }window.__jcTrafficSoundContacts=sounds.sort((a,b)=>a.distance-b.distance).slice(0,7);
 }
+// Display-only radar snapshot: the exact pose used by the 3D departure mesh.
+window.__jc175DepartureRadar=()=>{
+ if(E.state!=='play'||jetTrafficActiveAirport()!=='WSSS'||!jetTraffic.parallelGroup||jc175Departure.airportGroup!==jetTraffic.parallelGroup)return [];
+ return jc175Departure.items.filter(v=>v.pose&&!v.pose.done).map(v=>{
+  const p=v.pose,c=jcGroundWorldToChangi(p.x,p.z),geo=jetWSSSCanonicalToGeo(c.x??c[0],c.z??c[1]);
+  const ahead=jcGroundWorldToChangi(p.x-Math.sin(p.yaw)*20,p.z-Math.cos(p.yaw)*20);
+  const next=jetWSSSCanonicalToGeo(ahead.x??ahead[0],ahead.z??ahead[1]);
+  const heading=jetTrafficGeoBearing(geo,next),ground=!!p.onGround;
+  return {id:v.a.id,hex:v.a.id,callsign:v.a.callsign,airlineIata:v.a.airlineIata,type:v.a.type,
+   lat:geo[0],lon:geo[1],x:p.x,z:p.z,altFt:ground?0:Math.round(Math.max(0,p.y-.26)*3.28084),
+   speedKt:Math.round(p.speedKt),heading,onGround:ground,groundAtAirport:ground,groundAtChangi:ground,
+   groundState:p.stage,taxiing:ground&&p.speedKt>3,stopped:ground&&p.speedKt<=3,
+   trafficPhase:ground?'GROUND':'CLIMBING',nearAirport:'WSSS',nearAirportName:'Singapore Changi',
+   simulatedDeparture:true,simulationSource:'GAME SIMULATION · NOT ADS-B',gate:v.plan.gate,terminal:v.plan.terminal,runway:v.plan.runway,
+   km:jetTrafficGeoDistance(jetWSSSOrigin,geo)/1000,gear:p.gear};
+ }).filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon));
+};
 window.__jc175DepartureStatus=()=>jc175Departure.items.map(v=>({id:v.a.id,gate:v.plan.gate,terminal:v.plan.terminal,runway:v.plan.runway,stage:v.pose?.stage,speedKt:v.pose?.speedKt,gear:v.pose?.gear,source:'SIMULATED DEPARTURE'}));
 function jc175ChangiTaxiTick(dt){
  const state=jc175ChangiTaxi,scene=It?.scene,p=E.plane,airportGroup=jetTraffic.parallelGroup;
