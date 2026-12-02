@@ -1359,8 +1359,8 @@
     return {north,east};
   };
   function jc175RadarDepartures(){
-    if(!['WSSS','SGALL'].includes(radarAirport)||jc172FollowGeo())return [];
-    try{return (frame.contentWindow?.__jc175DepartureRadar?.()||[]).filter(p=>p.simulatedDeparture===true&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
+    if(!['WSSS','SGALL','VTBS'].includes(radarAirport)||jc172FollowGeo())return [];
+    try{return (frame.contentWindow?.__jc175DepartureRadar?.()||[]).filter(p=>p.simulatedDeparture===true&&(radarAirport==='SGALL'?p.nearAirport==='WSSS':p.nearAirport===radarAirport)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
   }
   const radarFlights=()=>{
     // Clip against the *display* centre; previous code filtered around WSSS
@@ -1528,7 +1528,7 @@
       if(note){note.title=worldAirportsStatus;rebuildAirportOptions();}
     }
   }
-  const runwayLookup=new Map(),runwayPending=new Set();
+  const runwayLookup=new Map([['VTBS',[{"id":"02R/20L","a":[13.671277777777776,100.73466388888889],"b":[13.703669444444444,100.74317777777777],"source":"CAAT AIP 2026-10-29"},{"id":"01/19","a":[13.656697222222222,100.75183055555556],"b":[13.69171388888889,100.76103333333333],"source":"CAAT AIP 2026-10-29"},{"id":"02L/20R","a":[13.665175,100.72924444444445],"b":[13.700188888888889,100.73844722222222],"source":"CAAT AIP 2026-10-29"}]]]),runwayPending=new Set();
   function ensureAirportRunways(code){
     if(!code||code==='SGALL'||SG_AIRFIELDS[code]||runwayLookup.has(code)||runwayPending.has(code))return;
     runwayPending.add(code);
@@ -2381,7 +2381,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
         p.trafficPhase==='CLIMBING'?`${p.nearAirportName||p.nearAirport} · CLIMBING (DEPARTURE POSSIBLE)`:
         p.trafficPhase==='DESCENDING'?`${p.nearAirportName||p.nearAirport} · DESCENDING (ARRIVAL POSSIBLE)`:
         (activityMode?'NEAR CHANGI · AIRBORNE (NOT TAXIING)':p.onGround?'ON GROUND · AIRPORT UNKNOWN':'AIRBORNE'))+runwayHint;
-      if(p.simulatedDeparture){surface.textContent=p.groundState+' · SIMULATED';surface.style.color='#ffbd73';details.textContent='AIRCRAFT '+planeType(p)+' · WSSS';}
+      if(p.simulatedDeparture){surface.textContent=p.groundState+' · SIMULATED';surface.style.color='#ffbd73';details.textContent='AIRCRAFT '+planeType(p)+' · '+p.nearAirport;}
       b.append(name,distance,routeLine,details,stats,surface,times,eta);
       b.onclick=()=>selectRadarPlane(p);
       list.appendChild(b);
@@ -2424,7 +2424,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       caution.textContent=selected.simulatedDeparture?'This track follows the game aircraft pose, not real ADS-B positions.':'Climb or descent near an airport does not confirm origin/destination or runway assignment. Flight status times (when available) are sourced separately from ADS-B and shown in Singapore time. Surface status does not distinguish taxi-in, pushback, parking, or holding short. Gate OUT/IN and runway OFF/ON are different events. Estimated time to airport is not a verified landing time.';
       detail.appendChild(caution);
       const src=document.createElement('div');src.className='scheduleSource';
-      src.textContent=selected.simulatedDeparture?'Source: WSSS game departure animation':flightSchedule(selected)?.status==='found'?'Flight times: FlightAware AeroAPI':flightSchedule(selected)?.status==='not_configured'?'To enable departure/arrival times, configure FLIGHTAWARE_AEROAPI_KEY on Vercel.':'Select a flight to request the available schedule and status.';
+      src.textContent=selected.simulatedDeparture?'Source: game departure animation':flightSchedule(selected)?.status==='found'?'Flight times: FlightAware AeroAPI':flightSchedule(selected)?.status==='not_configured'?'To enable departure/arrival times, configure FLIGHTAWARE_AEROAPI_KEY on Vercel.':'Select a flight to request the available schedule and status.';
       detail.appendChild(src);
     }else{
       detail.textContent='Select a flight to retrieve available departure/arrival times. A flight-status API key is needed for verified schedule data; ADS-B by itself does not broadcast airport times.';
