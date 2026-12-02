@@ -306,7 +306,7 @@
  </div>
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
-<button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">BADGES</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
+<button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
 <div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v175</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
@@ -338,12 +338,27 @@
  <style>
 #jc145Explore{border-top:1px solid #31527c;padding-top:12px;margin-top:14px}#jc145Explore button{cursor:pointer}#jc145Explore [aria-pressed=true]{border-color:#dfbc70;color:#ffe0a0;background:#24384e}#jc145Explore svg{width:100%;height:auto;background:#081629;border-radius:9px;display:block}#jc145Explore svg .jc145-country{stroke:#617086;stroke-width:.45;cursor:pointer;vector-effect:non-scaling-stroke}#jc145Explore svg .jc145-country:focus{outline:none;stroke:#fff;stroke-width:1.5}#jc145Gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:6px;max-height:360px;overflow:auto;margin-top:8px}#jc145Gallery button{min-height:84px;white-space:normal;font-size:11px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px}#jc145Gallery button.locked{opacity:.58}#jc145Gallery .jc145-icon{font-size:25px;line-height:1.2}#jc145Explore [hidden]{display:none!important}#jc145Info{background:#08182b;padding:10px;border-radius:8px;margin-top:8px;font-size:12px;overflow-wrap:anywhere}
 </style>
+<style>
+#jc145Gallery{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))!important;gap:12px!important}
+#jc145Gallery .jc175-foil{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:left;min-height:170px;padding:13px!important;border:1px solid var(--foil,#d0af69)!important;border-radius:13px;color:#fff;background:radial-gradient(ellipse at 85% 15%,hsla(var(--h),65%,60%,.6),transparent 50%),linear-gradient(140deg,#071422 0%,hsl(var(--h),42%,24%) 40%,#17293f 72%,#071422)!important;box-shadow:inset 0 0 15px #ffffff18,0 5px 12px #0005}
+#jc145Gallery .jc175-foil:not(.locked):before{content:'';position:absolute;z-index:-1;inset:-65%;background:linear-gradient(120deg,transparent 35%,#eefcff44 46%,#e5d19c88 49%,#fff3 52%,transparent 63%);transform:translateX(-38%);transition:transform .7s ease;pointer-events:none}
+#jc145Gallery .jc175-foil:not(.locked):hover:before,#jc145Gallery .jc175-foil:not(.locked):focus-visible:before{transform:translateX(38%)}
+#jc145Gallery .jc175-foil.locked{filter:saturate(.25);opacity:.62}
+#jc145Gallery .jc175-card-top{display:flex;align-items:center;justify-content:space-between;font:700 9px system-ui;letter-spacing:1.3px;color:var(--foil)}
+#jc145Gallery .jc175-card-symbol{font-size:31px;line-height:1;filter:drop-shadow(0 2px 4px #000)}
+#jc145Gallery .jc175-card-country{font-size:18px;font-weight:850;letter-spacing:.5px;color:white}
+#jc145Gallery .jc175-card-landmark{font:11px system-ui;color:#e8edf7}
+#jc145Gallery .jc175-card-footer{border-top:1px solid #ffffff4a;padding-top:8px;display:flex;justify-content:space-between;gap:5px;font:10px system-ui;color:#edf4fd}
+#jc145Gallery .jc175-card-code{font:700 12px monospace;letter-spacing:1px;color:var(--foil)}
+.jc175-passport-note{font:11px/1.5 system-ui;color:#c6d4e5;margin:6px 0 10px}
+@media(prefers-reduced-motion:reduce){#jc145Gallery .jc175-foil:before{transition:none}}
+</style>
 <section id="jc145Explore" hidden>
  <h3 style="margin:0 0 4px;color:#e7c575">WORLD EXPLORER</h3>
  <small id="jc145Count">0 countries unlocked</small>
- <div style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0"><button type="button" id="jc145MapTab" aria-pressed="true">WORLD MAP</button><button type="button" id="jc145BadgesTab" aria-pressed="false">BADGE COLLECTION</button></div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0"><button type="button" id="jc145MapTab" aria-pressed="true">WORLD MAP</button><button type="button" id="jc145BadgesTab" aria-pressed="false">PILOT PASSPORT</button></div>
  <div id="jc145Map"><svg id="jc145World" viewBox="0 0 900 450" role="img" aria-label="World exploration map"><g id="jc145Paths"></g><g id="jc145Markers"></g></svg><small>Gold = unlocked · grey = locked · dots = small regions · Natural Earth map outlines</small></div>
- <div id="jc145Badges" hidden><input id="jc145Search" type="search" placeholder="Find a country or landmark"><label><input id="jc145Only" type="checkbox" style="width:auto"> Show unlocked only</label><div id="jc145Gallery"></div></div>
+ <div id="jc145Badges" hidden><input id="jc145Search" type="search" placeholder="Find a country or landmark"><label><input id="jc145Only" type="checkbox" style="width:auto"> Show unlocked only</label><p class="jc175-passport-note">PILOT PASSPORT · Earn your first foil card with a successful landing. Cards reflect your recorded flight history.</p><div id="jc145Gallery"></div></div>
  <div id="jc145Info" aria-live="polite">Select a country to see its badge and progress.</div>
  <small>Earn a badge by successfully landing at a real catalogued destination. Bronze 1 · Silver 5 · Gold 10 · Platinum 20 successful flights. Country collection does not restrict route selection.</small>
 </section>
@@ -648,10 +663,15 @@
     for(const cc of jc145Eligible){
       const [icon,label]=jc145Symbol(cc),name=jc144CountryName(cc),n=stats[cc]?.count||0;
       if(only&&!n||q&&!(cc+' '+name+' '+label).toLowerCase().includes(q))continue;
-      const b=document.createElement('button');b.type='button';b.className=n?'':'locked';if(n)b.style.borderColor=n>=20?'#bad5ee':n>=10?'#e5bc54':n>=5?'#b9c6d5':'#b17a4a';
-      const i=document.createElement('span');i.className='jc145-icon';i.textContent=n?icon:'🔒';
-      const t=document.createElement('span');t.textContent=jc145Flag(cc)+' '+name;
-      const s=document.createElement('small');s.textContent=n?jc145Tier(n)+' · '+n:'Locked';b.append(i,t,s);b.onclick=()=>jc145Details(cc,jc145Stats(jc144Read()));gallery.append(b);
+      const v=stats[cc],tier=jc145Tier(n),b=document.createElement('button');b.type='button';b.className='jc175-foil'+(n?'':' locked');
+      const hue=(cc.charCodeAt(0)*37+cc.charCodeAt(1)*71)%360,foil=n>=20?'#c6ecff':n>=10?'#ffdb7c':n>=5?'#dbe4ef':'#d8ad83';
+      b.style.setProperty('--h',String(hue));b.style.setProperty('--foil',foil);
+      const make=(tag,cls,content)=>{const el=document.createElement(tag);el.className=cls;el.textContent=content;return el;};
+      const top=make('div','jc175-card-top','');top.append(make('span','','JETLINE · PILOT PASSPORT'),make('span','jc175-card-symbol',n?icon:'🔒'));
+      const middle=make('div','','');middle.append(make('div','jc175-card-country',jc145Flag(cc)+' '+name),make('div','jc175-card-landmark',label));
+      const footer=make('div','jc175-card-footer','');footer.append(make('span','jc175-card-code',cc+' · '+(n?[...v.airports].sort()[0]:'LOCKED')),make('span','',n?tier.toUpperCase()+' · '+n+' ARRIVALS':'FIRST LANDING REQUIRED'));
+      b.append(top,middle,footer);b.title=n?'Best score '+v.best+' · First landing '+new Date(v.first).toLocaleDateString():'Complete a successful landing in '+name;
+      b.onclick=()=>jc145Details(cc,jc145Stats(jc144Read()));gallery.append(b);
     }
     if(!gallery.children.length)gallery.textContent='No matching countries.';
   }
@@ -1359,7 +1379,7 @@
     return {north,east};
   };
   function jc175RadarDepartures(){
-    if(!['WSSS','SGALL','VTBS'].includes(radarAirport)||jc172FollowGeo())return [];
+    if(!['WSSS','SGALL','VTBS','WMKK','WIII'].includes(radarAirport)||jc172FollowGeo())return [];
     try{return (frame.contentWindow?.__jc175DepartureRadar?.()||[]).filter(p=>p.simulatedDeparture===true&&(radarAirport==='SGALL'?p.nearAirport==='WSSS':p.nearAirport===radarAirport)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
   }
   const radarFlights=()=>{
@@ -1528,7 +1548,7 @@
       if(note){note.title=worldAirportsStatus;rebuildAirportOptions();}
     }
   }
-  const runwayLookup=new Map([['VTBS',[{"id":"02R/20L","a":[13.671277777777776,100.73466388888889],"b":[13.703669444444444,100.74317777777777],"source":"CAAT AIP 2026-10-29"},{"id":"01/19","a":[13.656697222222222,100.75183055555556],"b":[13.69171388888889,100.76103333333333],"source":"CAAT AIP 2026-10-29"},{"id":"02L/20R","a":[13.665175,100.72924444444445],"b":[13.700188888888889,100.73844722222222],"source":"CAAT AIP 2026-10-29"}]]]),runwayPending=new Set();
+  const runwayLookup=new Map([["WMKK",[{"id":"14L/32R","a":[2.77828,101.702003],"b":[2.74739,101.722],"source":"Bundled airport runway directory"},{"id":"14R/32L","a":[2.74351,101.697998],"b":[2.71313,101.718002],"source":"Bundled airport runway directory"},{"id":"15/33","a":[2.73817,101.6775],"b":[2.7085,101.69733],"source":"Bundled airport runway directory"}]],["WIII",[{"id":"06/24","a":[-6.113886,106.644592],"b":[-6.103842,106.669769],"source":"Bundled airport runway directory"},{"id":"07L/25R","a":[-6.12106,106.639],"b":[-6.10899,106.668999],"source":"Bundled airport runway directory"},{"id":"07R/25L","a":[-6.1426,106.643997],"b":[-6.13032,106.674004],"source":"Bundled airport runway directory"}]],['VTBS',[{"id":"02R/20L","a":[13.671277777777776,100.73466388888889],"b":[13.703669444444444,100.74317777777777],"source":"CAAT AIP 2026-10-29"},{"id":"01/19","a":[13.656697222222222,100.75183055555556],"b":[13.69171388888889,100.76103333333333],"source":"CAAT AIP 2026-10-29"},{"id":"02L/20R","a":[13.665175,100.72924444444445],"b":[13.700188888888889,100.73844722222222],"source":"CAAT AIP 2026-10-29"}]]]),runwayPending=new Set();
   function ensureAirportRunways(code){
     if(!code||code==='SGALL'||SG_AIRFIELDS[code]||runwayLookup.has(code)||runwayPending.has(code))return;
     runwayPending.add(code);
