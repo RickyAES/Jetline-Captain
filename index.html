@@ -1470,7 +1470,7 @@
   };
   function jc175RadarDepartures(){
     if(!['WSSS','SGALL','VTBS','WMKK','WIII','VHHH','RCTP','RJTT'].includes(radarAirport)||jc172FollowGeo())return [];
-    try{return (frame.contentWindow?.__jc175DepartureRadar?.()||[]).filter(p=>p.simulatedDeparture===true&&(radarAirport==='SGALL'?p.nearAirport==='WSSS':p.nearAirport===radarAirport)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
+    try{return (frame.contentWindow?.__jc175SurfaceContacts?.()||[]).filter(p=>p.simulatedDeparture===true&&(radarAirport==='SGALL'?p.nearAirport==='WSSS':p.nearAirport===radarAirport)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
   }
   const radarFlights=()=>{
     // Clip against the *display* centre; previous code filtered around WSSS
@@ -1481,7 +1481,8 @@
     const simulated=jc175RadarDepartures();
     const normalize=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     const known=new Set(observed.map(p=>normalize(planeFlightNo(p))));
-    const all=observed.concat(simulated.filter(p=>!known.has(normalize(planeFlightNo({...p,simulatedDeparture:false})))))
+    const arrivals=new Set(simulated.filter(p=>p.simulatedKind==='ARRIVAL').map(p=>String(p.id||p.hex).toLowerCase()));
+    const all=observed.filter(p=>!arrivals.has(String(p.hex||p.id||'').toLowerCase())).concat(simulated.filter(p=>p.simulatedKind!=='DEPARTURE'||!known.has(normalize(planeFlightNo({...p,simulatedDeparture:false})))))
       .filter(p=>{
         const rel=radKm(p.lat,p.lon,centre.lat,centre.lon);
         return Math.hypot(rel.north,rel.east)<=radarScale+0.05;
@@ -1489,10 +1490,10 @@
     const mode=jc172FollowGeo()?'ALL':$('radarFilter').value;
     const close=all.filter(p=>radarAirport==='SGALL'||p.nearAirport===radarAirport);
     if(mode==='SGGND')return close.filter(p=>p.groundAtAirport);
-    if(mode==='SGARR')return close.filter(p=>p.trafficPhase==='DESCENDING');
-    if(mode==='SGDEP')return close.filter(p=>p.simulatedDeparture||p.trafficPhase==='CLIMBING');
+    if(mode==='SGARR')return close.filter(p=>p.simulatedKind==='ARRIVAL'||p.trafficPhase==='DESCENDING');
+    if(mode==='SGDEP')return close.filter(p=>p.simulatedKind==='DEPARTURE'||p.trafficPhase==='CLIMBING');
     if(mode==='SGACT')return close.filter(p=>p.groundAtAirport||p.trafficPhase==='DESCENDING'||p.trafficPhase==='CLIMBING'||(!p.onGround&&p.altFt!=null&&p.altFt<=8000));
-    if(mode==='TAXI')return radarAirport==='WSSS'?all.filter(p=>p.groundAtChangi===true):[];
+    if(mode==='TAXI')return all.filter(p=>p.groundAtAirport===true);
     if(mode==='CHANGI')return radarAirport==='WSSS'?all.filter(p=>p.simulatedDeparture||p.groundAtChangi===true||(!p.onGround&&p.km<=10&&p.altFt!=null&&p.altFt<=4000)):[];
     return mode==='SIA'?all.filter(p=>p.callsign?.startsWith('SIA')||p.airlineIata==='SQ'):all;
   };
@@ -2224,6 +2225,19 @@ function jc154DrawLayers(ctx,layers,project,width,trail=true){
  }
  ctx.restore();
 }
+function jc175DrawMappedSurface(ctx,g){
+ if(jc172FollowGeo()||radarScale>25)return;
+ let map;try{map=frame.contentWindow?.__jc175SurfaceLayout?.(radarAirport==='SGALL'?'WSSS':radarAirport);}catch(_){return;}
+ if(!map)return;
+ const path=(line,closed=false)=>{ctx.beginPath();for(const [i,p] of line.entries()){const q=geoPoint(p[0],p[1],g);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);}if(closed)ctx.closePath();};
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.fillStyle='#254452';for(const line of map.land||[]){path(line,true);ctx.fill();}
+ ctx.fillStyle='#294755';for(const line of map.aprons){path(line,true);ctx.fill();}
+ ctx.strokeStyle='#78b4c8';ctx.lineWidth=radarScale<=5?1.8:1;for(const line of map.taxi){path(line);ctx.stroke();}
+ ctx.fillStyle='#536b81';ctx.strokeStyle='#a7c3d0';ctx.lineWidth=.7;for(const line of map.terminals){path(line,true);ctx.fill();ctx.stroke();}
+ if(radarScale<=5){ctx.fillStyle='#b6ced8';ctx.font='9px system-ui';ctx.textAlign='center';const labels=[];for(const gate of map.gates){const q=geoPoint(...gate.point,g);ctx.fillRect(q.x-1,q.y-1,2,2);if(radarScale<=2&&!labels.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<18)){ctx.fillText(gate.id,q.x,q.y-4);labels.push(q);}}}
+ ctx.restore();
+}
 function drawRadar(){
   if($('radarPanel').classList.contains('jc-globe-mode'))return;
   const g=radarGeometry(),ctx=radarCanvas.getContext('2d');if(!ctx)return;
@@ -2272,6 +2286,7 @@ function drawRadar(){
   }
   // Singapore airport runways: CAAS AIP threshold endpoints in real geo coordinates.
   // This is a non-navigational synthetic schematic, not a taxiway chart.
+  jc175DrawMappedSurface(ctx,g);
   const singaporeCodes=radarAirport==='SGALL'?Object.keys(SG_AIRFIELDS):SG_AIRFIELDS[radarAirport]?[radarAirport]:[];
   for(const code of singaporeCodes){
     const airfield=SG_AIRFIELDS[code];
@@ -2344,7 +2359,7 @@ function drawRadar(){
     const selected=key===radarSelected;
     drawMiniPlane(ctx,p,q,selected);
     const desktopLanding=window.innerWidth>=700&&!p.onGround&&p.trafficPhase==='DESCENDING';
-    if(p.simulatedDeparture||desktopLanding||selected||visiblePlanes.length<9||i<6){
+    if((p.simulatedDeparture&&p.simulatedKind!=='PARKED')||desktopLanding||selected||(!p.simulatedDeparture&&(visiblePlanes.length<9||i<6))){
       const txt=planeFlightNo(p).slice(0,13);
       ctx.save();ctx.font=desktopLanding?'bold 12px system-ui':'bold 10px system-ui';
       ctx.textAlign=desktopLanding?'center':'left';
@@ -2446,7 +2461,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       taxiMode?`CHANGI GROUND · ${verified.length} OBSERVED`:
       activityMode?`CHANGI AIRPORT ACTIVITY · ${flights.length} · GROUND + NEARBY`:
       `DETECTED AIRCRAFT · ${flights.length} · ${radarScale} KM`;
-    if(simCount)$('radarListTitle').textContent=`TRAFFIC · ${verified.length} OBSERVED + ${simCount} SIM DEPARTURES`;
+    if(simCount)$('radarListTitle').textContent=`TRAFFIC · ${verified.length} OBSERVED + ${simCount} SIM CONTACTS`;
     const diag=$('radarGroundDiagnostic');
     if(diag){
       const c=radarData?.groundCoverage||{};
@@ -2474,14 +2489,14 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       const name=document.createElement('strong');name.textContent=planeFlightNo(p);
       const distance=document.createElement('span');distance.textContent=`${p.km} km`;
       const routeLine=document.createElement('span');routeLine.className='flightRoute';
-      routeLine.textContent=p.simulatedDeparture?`SIM DEPARTURE · ${p.terminal} / ${p.gate} → RWY ${p.runway}`:`ROUTE  ${planeRoute(p)}`;
+      routeLine.textContent=p.simulatedDeparture?`SIM ${p.simulatedKind||'DEPARTURE'} · ${p.terminal||''} ${p.gate||''} ${p.runway?'· RWY '+p.runway:''}`:`ROUTE  ${planeRoute(p)}`;
       const details=document.createElement('span');details.className='flightMeta';
       details.textContent=`AIRCRAFT  ${planeType(p)}\nORIGIN  ${planeOrigin(p)}  ·  DESTINATION  ${planeDestination(p)}`;
       details.style.whiteSpace='pre-line';
       const stats=document.createElement('span');stats.className='quiet';
       stats.textContent=`ALT ${fmtRadar(p.altFt)} ft · GS ${fmtRadar(p.speedKt)} kt · TRACK ${fmtRadar(p.heading)}°`;
       const eta=document.createElement('span');eta.className='eta';
-      eta.textContent=p.simulatedDeparture?'GEAR '+(p.gear<.01?'UP':'DOWN / RETRACTING'):`EST. TO ${radarAirport}: ${airportETA(p).short}`;
+      eta.textContent=p.simulatedDeparture?(p.onGround?p.groundState:'GEAR '+(p.gear<.01?'UP':'DOWN / RETRACTING')):`EST. TO ${radarAirport}: ${airportETA(p).short}`;
       const times=document.createElement('span');times.className='scheduleTimes';
       times.textContent=p.simulatedDeparture?'GAME SIMULATION · NOT LIVE ADS-B':flightTimeCardLines(p);
       const surface=document.createElement('span');surface.className='surfaceTag';
@@ -2534,7 +2549,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       caution.textContent=selected.simulatedDeparture?'This track follows the game aircraft pose, not real ADS-B positions.':'Climb or descent near an airport does not confirm origin/destination or runway assignment. Flight status times (when available) are sourced separately from ADS-B and shown in Singapore time. Surface status does not distinguish taxi-in, pushback, parking, or holding short. Gate OUT/IN and runway OFF/ON are different events. Estimated time to airport is not a verified landing time.';
       detail.appendChild(caution);
       const src=document.createElement('div');src.className='scheduleSource';
-      src.textContent=selected.simulatedDeparture?'Source: game departure animation':flightSchedule(selected)?.status==='found'?'Flight times: FlightAware AeroAPI':flightSchedule(selected)?.status==='not_configured'?'To enable departure/arrival times, configure FLIGHTAWARE_AEROAPI_KEY on Vercel.':'Select a flight to request the available schedule and status.';
+      src.textContent=selected.simulatedDeparture?'Source: synchronized game aircraft position':flightSchedule(selected)?.status==='found'?'Flight times: FlightAware AeroAPI':flightSchedule(selected)?.status==='not_configured'?'To enable departure/arrival times, configure FLIGHTAWARE_AEROAPI_KEY on Vercel.':'Select a flight to request the available schedule and status.';
       detail.appendChild(src);
     }else{
       detail.textContent='Select a flight to retrieve available departure/arrival times. A flight-status API key is needed for verified schedule data; ADS-B by itself does not broadcast airport times.';
