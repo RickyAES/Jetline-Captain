@@ -353,12 +353,41 @@
 .jc175-passport-note{font:11px/1.5 system-ui;color:#c6d4e5;margin:6px 0 10px}
 @media(prefers-reduced-motion:reduce){#jc145Gallery .jc175-foil:before{transition:none}}
 </style>
+<style>
+#jc145Gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr))!important;max-height:min(63vh,630px);padding:4px 3px 12px}
+#jc145Gallery .jc175-foil,.jc175-showcase .jc175-foil{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:7px;overflow:hidden;text-align:left;min-height:207px;padding:14px!important;border:1px solid var(--foil)!important;border-radius:15px;color:#fff;background:radial-gradient(ellipse at 83% 16%,hsl(var(--h),62%,39%),transparent 55%),linear-gradient(140deg,#081321 4%,hsl(var(--h),45%,20%) 55%,#07101d 100%)!important;box-shadow:inset 0 0 0 3px #06132166,inset 0 0 0 4px #ffffff20,0 6px 15px #0006;transform:perspective(650px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .2s ease;touch-action:manipulation}
+#jc145Gallery .jc175-foil:after,.jc175-showcase .jc175-foil:after{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(125deg,transparent 0 7px,#ffffff09 8px 9px),radial-gradient(ellipse at 70% 20%,#fff2,transparent 50%);pointer-events:none}
+#jc145Gallery .jc175-foil:not(.locked):before,.jc175-showcase .jc175-foil:not(.locked):before{content:'';position:absolute;inset:-70%;z-index:2;pointer-events:none;background:linear-gradient(113deg,transparent 37%,#75d4ff18 43%,#ffd7c535 47%,#fff7 49%,#c7b6ff38 51%,#9dffe817 55%,transparent 61%);transform:translateX(-45%);transition:transform .9s}
+#jc145Gallery .jc175-foil:not(.locked):hover:before,#jc145Gallery .jc175-foil:not(.locked):focus-visible:before,.jc175-showcase .jc175-foil:not(.locked):before{transform:translateX(34%)}
+.jc175-foil .jc175-art{position:absolute;inset:auto 0 24px auto;width:62%;height:75%;z-index:-1;opacity:.90;pointer-events:none}
+#jc145Explore .jc175-art,.jc175-showcase .jc175-art{background:transparent;border-radius:0}
+.jc175-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--foil);font:700 9px system-ui;letter-spacing:1.5px}
+.jc175-card-flag{font-size:23px;filter:drop-shadow(0 2px 3px #0007)}
+.jc175-card-country{font:900 clamp(16px,2.8vw,23px)/1.13 system-ui;color:white;text-shadow:0 2px 5px #000a;max-width:85%;letter-spacing:.6px}
+.jc175-card-landmark{font:600 10px system-ui;color:#e2eaf5;text-shadow:0 1px 4px #000;max-width:72%}
+.jc175-card-id{font:800 18px monospace;color:var(--foil);letter-spacing:2px;margin:2px 0 4px}
+.jc175-card-medal{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--foil);border-radius:20px;padding:3px 7px;background:#0b1728cb;color:var(--foil);font:800 9px system-ui;letter-spacing:1px;align-self:flex-start}
+.jc175-card-footer{display:flex;justify-content:space-between;align-items:center;gap:7px;border-top:1px solid #ffffff45;padding-top:7px;font:10px system-ui;color:#e7f0fb}
+.jc175-card-code{font:800 10px monospace;color:var(--foil);letter-spacing:1px}
+.jc175-card-track{height:3px;background:#ffffff24;border-radius:9px;overflow:hidden}
+.jc175-card-track i{display:block;height:100%;background:linear-gradient(90deg,#fff8,var(--foil));border-radius:9px}
+.jc175-card-serial{font:700 8px monospace;letter-spacing:1.4px;color:#e5edf7a0}
+.jc175-showcase{position:fixed;inset:0;z-index:3000;background:#020811db;display:grid;place-items:center;padding:12px;overflow:auto;overscroll-behavior:contain}
+.jc175-showcase[hidden]{display:none!important}
+.jc175-showcase-body{width:min(100%,440px);max-height:95dvh;overflow:auto;background:#101d2e;border:1px solid #627b98;border-radius:18px;padding:14px;box-shadow:0 12px 60px #000a;color:#eff4ff;font:13px system-ui}
+.jc175-showcase-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800}
+.jc175-showcase button{color:#eaf2ff;background:#23364f;border:1px solid #7188a3;border-radius:8px;padding:8px;font:700 11px system-ui;cursor:pointer}
+.jc175-showcase .jc175-foil{min-height:235px;cursor:default;margin:5px 0 12px}
+.jc175-showcase dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:10px 0}
+.jc175-showcase dt{color:#a8bdd5}.jc175-showcase dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:700}
+@media(prefers-reduced-motion:reduce){#jc145Gallery .jc175-foil,.jc175-showcase .jc175-foil{transform:none;transition:none}#jc145Gallery .jc175-foil:before{transition:none}}
+</style>
 <section id="jc145Explore" hidden>
  <h3 style="margin:0 0 4px;color:#e7c575">WORLD EXPLORER</h3>
  <small id="jc145Count">0 countries unlocked</small>
  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0"><button type="button" id="jc145MapTab" aria-pressed="true">WORLD MAP</button><button type="button" id="jc145BadgesTab" aria-pressed="false">PILOT PASSPORT</button></div>
  <div id="jc145Map"><svg id="jc145World" viewBox="0 0 900 450" role="img" aria-label="World exploration map"><g id="jc145Paths"></g><g id="jc145Markers"></g></svg><small>Gold = unlocked · grey = locked · dots = small regions · Natural Earth map outlines</small></div>
- <div id="jc145Badges" hidden><input id="jc145Search" type="search" placeholder="Find a country or landmark"><label><input id="jc145Only" type="checkbox" style="width:auto"> Show unlocked only</label><p class="jc175-passport-note">PILOT PASSPORT · Earn your first foil card with a successful landing. Cards reflect your recorded flight history.</p><div id="jc145Gallery"></div></div>
+ <div id="jc145Badges" hidden><input id="jc145Search" type="search" placeholder="Find a country or landmark"><label><input id="jc145Only" type="checkbox" style="width:auto"> Show unlocked only</label><p class="jc175-passport-note">PILOT PASSPORT · Collect original landmark artwork and metallic editions. Tap any card for your personal flight record. Unlocked cards appear first.</p><div id="jc145Gallery"></div></div>
  <div id="jc145Info" aria-live="polite">Select a country to see its badge and progress.</div>
  <small>Earn a badge by successfully landing at a real catalogued destination. Bronze 1 · Silver 5 · Gold 10 · Platinum 20 successful flights. Country collection does not restrict route selection.</small>
 </section>
@@ -640,6 +669,75 @@
     const v=stats[cc],sym=jc145Symbol(cc);
     $('jc145Info').textContent=jc145Flag(cc)+' '+jc144CountryName(cc)+' · '+sym[0]+' '+sym[1]+' · '+jc145Tier(v?.count||0)+(v?' · '+v.count+' successful arrivals · Airports: '+[...v.airports].sort().join(', ')+' · Best flight score '+v.best.toLocaleString()+' · First unlocked '+new Date(v.first).toLocaleDateString():' · Land successfully here to unlock.');
   }
+  // Original vector landmark illustrations. No external images, logo assets
+  // or account-state changes. Every country keeps its existing achievement history.
+  const jc175Art={
+   SG:[196,'MARINA BAY','M8 126H152 M25 119V58H43V119 M56 119V49H75V119 M87 119V59H106V119 M17 55Q65 36 116 54L107 62H25Z M122 118V80Q146 72 151 93V118 M17 132Q35 126 52 132T87 132T122 132T157 132'],
+   TH:[33,'WAT ARUN','M8 128H153 M28 125V105L39 97L50 105V125 M61 125V94L69 81L75 54L80 18L85 54L91 81L99 94V125 M57 100H103 M64 83H96 M71 64H89 M111 125V105L121 97L132 105V125 M4 134Q24 128 44 134T84 134T124 134T164 134'],
+   MY:[213,'PETRONAS TOWERS','M13 128H149 M27 128V77H45V128 M50 128V49L56 38L62 49V128 M49 63H63 M49 80H63 M49 99H63 M51 38L56 11L61 38 M95 128V49L101 38L107 49V128 M94 63H108 M94 80H108 M94 99H108 M96 38L101 11L106 38 M62 81H95V89H62Z M117 128V74H132V128'],
+   ID:[7,'MONAS · JAKARTA','M7 129H154 M35 128V119H126V128 M51 119V108H110V119 M70 108L73 46H89L92 108 M72 46H90 M76 45Q69 34 80 22Q80 34 89 25Q94 37 86 46Z M16 128V110H29V128 M132 128V96H146V128'],
+   HK:[183,'VICTORIA HARBOUR','M5 123H155 M15 122V88H28V122 M33 122V69H47V122 M51 122V45H65V122 M51 68L65 86L51 104 M75 122V80H86V122 M91 122V52L104 40V122 M108 122V67H123V122 M128 122V91H143V122 M3 135Q23 129 43 135T83 135T123 135T163 135 M3 59L25 42L43 61'],
+   TW:[166,'TAIPEI 101','M6 128H154 M66 128V113H96V128 M72 113V92H90V113 M63 92L71 76H91L99 92Z M64 76L73 60H89L98 76Z M66 60L74 44H88L96 60Z M74 44V30H88V44 M81 30V10 M7 128V108H35V128 M113 128V97H139V128 M2 89L30 58L58 89 M105 85L128 57L156 88'],
+   JP:[343,'MOUNT FUJI','M4 125L75 33L87 33L156 125Z M49 65L64 70L75 60L88 70L103 66 M20 128H145 M24 122V83H44V122 M18 83H50 M17 78Q34 83 51 78 M28 96H40 M33 84V122 M110 29A15 15 0 1 0 140 29A15 15 0 1 0 110 29'],
+   KR:[232,'SEOUL SKYLINE','M6 129H154 M12 128V86H27V128 M33 128V69H48V128 M55 128L73 83H94L111 128 M77 83V48H90V83 M71 48H96V39H71Z M83 39V13 M116 128V91H130V128 M135 128V79H149V128 M4 107L25 58L48 92 M105 79L133 49L157 90'],
+   AU:[187,'SYDNEY OPERA HOUSE','M5 126H156 M22 116Q29 74 69 50L69 116Z M52 116Q67 53 100 34Q97 89 81 116Z M84 116Q102 61 136 56Q133 94 113 116Z M15 118H145V126H15Z M1 134Q23 128 45 134T89 134T133 134T177 134'],
+   GB:[225,'LONDON · BIG BEN','M8 128H153 M63 128V52H95V128 M61 52L79 20L97 52Z M79 20V8 M68 58H90V80H68Z M79 69L79 62 M79 69L85 73 M16 128V98H63 M95 98H145V128 M24 98V87H32V98 M43 98V87H51V98 M110 98V87H118V98'],
+   FR:[219,'EIFFEL TOWER','M8 129H153 M29 129L59 91L72 49L80 10L88 49L101 91L131 129 M54 94H106 M66 67H94 M43 111H117 M53 129Q80 83 107 129 M80 12V2 M18 129H142'],
+   US:[210,'LIBERTY & SKYLINE','M6 128H154 M13 128V78H28V128 M32 128V95H44V128 M115 128V72H134V128 M139 128V92H151V128 M63 128V112H96V128 M69 112L75 65H88L95 112 M76 65L70 52L80 42L90 52L88 65 M80 42V29 M72 43L65 36 M88 43L95 36 M87 68L106 36L111 39L98 75 M106 35V24L113 16L118 26L111 37'],
+   AE:[41,'DUBAI SKYLINE','M4 128H155 M22 128V88H38V128 M45 128V72H58V128 M67 128V100H70V74H74V50H78V28H82V10 M82 28H87V50H91V74H95V100H99V128 M108 128V69H122V128 M129 128V91H145V128']
+  };
+  function jc175CardSpec(cc,n){
+   const hash=[...cc].reduce((h,x)=>Math.imul(h^x.charCodeAt(0),16777619)>>>0,2166136261);
+   const art=jc175Art[cc],tier=jc145Tier(n),next=n<1?1:n<5?5:n<10?10:n<20?20:null;
+   return {hue:art?art[0]:hash%360,landmark:art?art[1]:jc145Symbol(cc)[1],path:art?.[2],tier,foil:n>=20?'#d2edff':n>=10?'#ffdb78':n>=5?'#e0e7f2':'#e0ae83',next,progress:next?Math.min(100,100*n/next):100,serial:'JL-'+cc+'-'+hash.toString(16).slice(0,6).toUpperCase()};
+  }
+  function jc175CardArt(cc,spec){
+   const ns='http://www.w3.org/2000/svg',el=document.createElementNS(ns,'svg');el.setAttribute('viewBox','0 0 160 150');el.setAttribute('aria-hidden','true');el.classList.add('jc175-art');
+   const make=(tag,attrs)=>{const x=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));el.append(x);return x;};
+   make('circle',{cx:92,cy:72,r:53,fill:'none',stroke:'currentColor','stroke-opacity':'.17','stroke-dasharray':'2 4'});
+   make('circle',{cx:92,cy:72,r:45,fill:'none',stroke:'currentColor','stroke-opacity':'.1'});
+   if(spec.path){
+    make('path',{d:spec.path,fill:'none',stroke:'var(--foil)','stroke-width':1.55,'stroke-linejoin':'round','stroke-linecap':'round','stroke-opacity':'.92'});
+   }else{
+    const shape=jc145Data.paths[cc];
+    if(shape){const p=make('path',{d:shape,fill:'var(--foil)','fill-opacity':'.2',stroke:'var(--foil)','stroke-width':'.8'});try{ /* use a nested SVG with the country's real map extent */
+      const pts=shape.match(/-?\d+(?:\.\d+)?/g).map(Number),xs=pts.filter((_,i)=>i%2===0),ys=pts.filter((_,i)=>i%2===1),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,k=Math.min(105/Math.max(w,1),85/Math.max(h,1));
+      p.setAttribute('transform','translate('+ (95-(x+w/2)*k)+' '+(80-(y+h/2)*k)+') scale('+k+')');p.setAttribute('vector-effect','non-scaling-stroke');
+    }catch(_){}}
+    const t=make('text',{x:98,y:87,'text-anchor':'middle','font-size':35,fill:'var(--foil)'});t.textContent=jc145Symbol(cc)[0];
+   }
+   make('path',{d:'M22 25L51 12L48 17L55 22L54 25L44 22L35 30L31 30L35 21L22 28Z',fill:'var(--foil)','fill-opacity':'.9'});
+   make('path',{d:'M6 40Q19 23 37 20',fill:'none',stroke:'var(--foil)','stroke-width':1,'stroke-dasharray':'2 4'});
+   return el;
+  }
+  function jc175MakeCard(cc,v,interactive=true){
+   const n=v?.count||0,spec=jc175CardSpec(cc,n),name=jc144CountryName(cc),b=document.createElement(interactive?'button':'div');
+   if(interactive)b.type='button';b.className='jc175-foil'+(n?'':' locked');b.style.setProperty('--h',String(spec.hue));b.style.setProperty('--foil',spec.foil);
+   const make=(tag,cls,content)=>{const x=document.createElement(tag);x.className=cls;x.textContent=content;return x;};
+   const top=make('div','jc175-card-top','');top.append(make('span','','JETLINE · WORLD COLLECTION'),make('span','jc175-card-flag',jc145Flag(cc)));
+   const main=make('div','','');main.append(make('div','jc175-card-country',name.toUpperCase()),make('div','jc175-card-id',n?[...v.airports].sort()[0]:cc),make('div','jc175-card-landmark',spec.landmark));
+   const medal=make('span','jc175-card-medal',n?'✦ '+spec.tier.toUpperCase():'🔒 LOCKED');
+   const footer=make('div','jc175-card-footer','');footer.append(make('span','jc175-card-code',n?n+' ARRIVALS':'FIRST LANDING'),make('span','jc175-card-serial',spec.serial));
+   const track=make('div','jc175-card-track',''),fill=document.createElement('i');fill.style.width=spec.progress+'%';track.append(fill);
+   b.append(jc175CardArt(cc,spec),top,main,medal,footer,track);
+   if(interactive){
+    b.setAttribute('aria-label',name+' '+spec.tier+' passport card');
+    b.onclick=()=>{const stats=jc145Stats(jc144Read());jc145Details(cc,stats);jc175CardShowcase(cc,stats[cc]);};
+    b.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=b.getBoundingClientRect();b.style.setProperty('--rx',((.5-(e.clientY-r.top)/r.height)*7)+'deg');b.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*9)+'deg');});
+    b.addEventListener('pointerleave',()=>{b.style.setProperty('--rx','0deg');b.style.setProperty('--ry','0deg');});
+   }
+   return b;
+  }
+  function jc175CardShowcase(cc,v){
+   let root=document.getElementById('jc175CardShowcase');
+   if(!root){root=document.createElement('div');root.id='jc175CardShowcase';root.className='jc175-showcase';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Pilot passport collectible');document.body.append(root);root.addEventListener('click',e=>{if(e.target===root)root.hidden=true;});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden)root.hidden=true;});}
+   const n=v?.count||0,spec=jc175CardSpec(cc,n),panel=document.createElement('div');panel.className='jc175-showcase-body';root.replaceChildren(panel);
+   const header=document.createElement('div');header.className='jc175-showcase-head';header.textContent='COLLECTOR EDITION';const close=document.createElement('button');close.type='button';close.textContent='CLOSE';close.onclick=()=>{root.hidden=true;};header.append(close);
+   panel.append(header,jc175MakeCard(cc,v,false));const dl=document.createElement('dl');
+   const rows=[['Pilot',jc144Read().profile.name||pilot?.callsign||'Guest'],['Country / region',jc144CountryName(cc)],['Edition',spec.tier],['Successful arrivals',String(n)],['Airports',n?[...v.airports].sort().join(' · '):'Not yet recorded'],['Best score',n?v.best.toLocaleString():'—'],['First landing',n?new Date(v.first).toLocaleDateString():'—'],['Next reward',spec.next?(spec.next-n)+' more successful arrival(s)':'Highest tier earned']];
+   for(const [k,value] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=value;dl.append(dt,dd);}
+   panel.append(dl);root.hidden=false;close.focus();
+  }
   function jc145Render(c){
     const stats=jc145Stats(c),count=Object.keys(stats).length;
     $('jc145Count').textContent=count+' / '+jc145Eligible.length+' airport countries / regions unlocked · '+(count/jc145Eligible.length*100).toFixed(1)+'%';
@@ -660,18 +758,10 @@
     const key=JSON.stringify([jc144Key(),Object.entries(stats).map(([k,v])=>[k,v.count]),$('jc145Search').value,$('jc145Only').checked]);
     if(key===jc145RenderKey)return;jc145RenderKey=key;
     const q=$('jc145Search').value.trim().toLowerCase(),only=$('jc145Only').checked,gallery=$('jc145Gallery');gallery.replaceChildren();
-    for(const cc of jc145Eligible){
+    for(const cc of [...jc145Eligible].sort((a,b)=>Number(!!stats[b])-Number(!!stats[a])||(stats[b]?.count||0)-(stats[a]?.count||0)||jc144CountryName(a).localeCompare(jc144CountryName(b)))){
       const [icon,label]=jc145Symbol(cc),name=jc144CountryName(cc),n=stats[cc]?.count||0;
       if(only&&!n||q&&!(cc+' '+name+' '+label).toLowerCase().includes(q))continue;
-      const v=stats[cc],tier=jc145Tier(n),b=document.createElement('button');b.type='button';b.className='jc175-foil'+(n?'':' locked');
-      const hue=(cc.charCodeAt(0)*37+cc.charCodeAt(1)*71)%360,foil=n>=20?'#c6ecff':n>=10?'#ffdb7c':n>=5?'#dbe4ef':'#d8ad83';
-      b.style.setProperty('--h',String(hue));b.style.setProperty('--foil',foil);
-      const make=(tag,cls,content)=>{const el=document.createElement(tag);el.className=cls;el.textContent=content;return el;};
-      const top=make('div','jc175-card-top','');top.append(make('span','','JETLINE · PILOT PASSPORT'),make('span','jc175-card-symbol',n?icon:'🔒'));
-      const middle=make('div','','');middle.append(make('div','jc175-card-country',jc145Flag(cc)+' '+name),make('div','jc175-card-landmark',label));
-      const footer=make('div','jc175-card-footer','');footer.append(make('span','jc175-card-code',cc+' · '+(n?[...v.airports].sort()[0]:'LOCKED')),make('span','',n?tier.toUpperCase()+' · '+n+' ARRIVALS':'FIRST LANDING REQUIRED'));
-      b.append(top,middle,footer);b.title=n?'Best score '+v.best+' · First landing '+new Date(v.first).toLocaleDateString():'Complete a successful landing in '+name;
-      b.onclick=()=>jc145Details(cc,jc145Stats(jc144Read()));gallery.append(b);
+      gallery.append(jc175MakeCard(cc,stats[cc]));
     }
     if(!gallery.children.length)gallery.textContent='No matching countries.';
   }
