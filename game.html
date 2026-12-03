@@ -11213,6 +11213,38 @@ let jcMapLastDraw=0,jcMapLastStatus=0,jcControlsLast=0,jcMapVisible=false,jcFull
 // between provider measurements. The network feed remains separate and can
 // arrive less frequently than the map's one-second status/30fps draw loop.
 const jcSurfaceTracks=new Map();let jcSurfaceLastAirport='';
+const jc175MapView={zoom:1,x:0,y:0,frame:null};
+function jc175MapClamp(v,min,max){return Math.min(max,Math.max(min,v));}
+function jc175MapChange(view,factor,from,to=from){
+ const f=view.frame;if(!f)return;
+ const old=view.zoom,next=jc175MapClamp(old*factor,.6,8);
+ // Keep the world coordinate beneath the gesture anchored at the new cursor.
+ const wx=view.x+(from[0]-f.w/2)/(f.base*old),wy=view.y+(from[1]-f.h/2)/(f.base*old);
+ view.zoom=next;view.x=wx-(to[0]-f.w/2)/(f.base*next);view.y=wy-(to[1]-f.h/2)/(f.base*next);
+ view.x=jc175MapClamp(view.x,-f.spanX*.7,f.spanX*.7);view.y=jc175MapClamp(view.y,-f.spanY*.7,f.spanY*.7);
+}
+function jc175MapFit(){jc175MapView.zoom=1;jc175MapView.x=0;jc175MapView.y=0;}
+function jc175MapControls(overlay){
+ const canvas=overlay.querySelector('#jc-map-canvas'),toolbar=overlay.querySelector('#jc175-map-zoom');
+ const redraw=()=>{jcMapLastDraw=0;jcSurfaceDraw(true);};
+ const change=(factor,from,to)=>{jc175MapChange(jc175MapView,factor,from,to);redraw();};
+ const center=()=>{const f=jc175MapView.frame;return f?[f.w/2,f.h/2]:[0,0];};
+ toolbar.querySelector('[data-zoom="in"]').onclick=()=>change(1.35,center());
+ toolbar.querySelector('[data-zoom="out"]').onclick=()=>change(1/1.35,center());
+ toolbar.querySelector('[data-zoom="fit"]').onclick=()=>{jc175MapFit();redraw();};
+ const coords=e=>{const r=canvas.getBoundingClientRect(),f=jc175MapView.frame;return [(e.clientX-r.left)*(f?.w||r.width)/Math.max(1,r.width),(e.clientY-r.top)*(f?.h||r.height)/Math.max(1,r.height)];};
+ canvas.style.touchAction='none';canvas.style.cursor='grab';canvas.tabIndex=0;
+ canvas.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();change(Math.exp(-jc175MapClamp(e.deltaY,-300,300)*.0025),coords(e));},{passive:false});
+ const pointers=new Map();
+ const gesture=()=>{const a=[...pointers.values()];return a.length>=2?{c:[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2],d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}:a.length?{c:a[0],d:0}:null;};
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;pointers.set(e.pointerId,coords(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault();e.stopPropagation();});
+ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=gesture();pointers.set(e.pointerId,coords(e));const now=gesture();if(old&&now)change(old.d>0&&now.d>0?now.d/old.d:1,old.c,now.c);e.preventDefault();e.stopPropagation();});
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);if(!pointers.size)canvas.style.cursor='grab';e.stopPropagation();});
+ canvas.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();change(1.5,coords(e));});
+ canvas.addEventListener('keydown',e=>{if(['+','=','-','0','Home'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.key==='0'||e.key==='Home'){jc175MapFit();redraw();}else change(e.key==='-'?1/1.35:1.35,center());}});
+ const style=document.createElement('style');style.textContent='#jc175-map-zoom{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:5px;min-width:0;height:29px}#jc-airport-surface #jc175-map-zoom button{background:#123e54;color:#dbf7ff;border:1px solid #42748b;border-radius:5px;font:700 14px system-ui;min-width:34px;height:27px;padding:0 7px;cursor:pointer;touch-action:manipulation}#jc175-map-zoom output{font:700 11px monospace;color:#b5eaf4;min-width:36px;text-align:center}#jc175-map-zoom button:disabled{opacity:.4}#jc-airport-surface.jc-desktop-mini-collapsed #jc175-map-zoom{display:none!important}body:not(.jc-airport-map-open) #jc-airport-surface.jc-desktop-mini-visible #jc175-map-zoom{height:20px;gap:3px}body:not(.jc-airport-map-open) #jc-airport-surface.jc-desktop-mini-visible #jc175-map-zoom button{height:19px;min-width:23px;font-size:10px;padding:0 4px}body:not(.jc-airport-map-open) #jc-airport-surface.jc-desktop-mini-visible #jc175-map-zoom output{font-size:9px;min-width:27px}';
+ document.head.appendChild(style);
+}
 function jcSurfaceSmoothGeo(a,now,airport){
  if(!a||!a.id||!Number.isFinite(a.lat)||!Number.isFinite(a.lon))return null;
  const lat=Number(a.lat),lon=Number(a.lon),id=String(a.id);
@@ -11317,6 +11349,7 @@ function jcSurfaceEnsure(){
  <span class="jc-map-hint">N ↑ · radar orientation · taxiways schematic</span>
  <button type="button" id="jc-map-mini-toggle" aria-label="Minimise radar" aria-expanded="true" title="Minimise radar">−</button>
  <button type="button" id="jc137-map-expand" aria-label="Expand airport map" title="Expand / restore">⛶</button><button type="button" id="jc137-map-hide" aria-label="Hide airport map" title="Hide map">×</button><button type="button" id="jc-map-close" aria-label="Close airport map">✕ CLOSE</button></div>
+ <div id="jc175-map-zoom" role="group" aria-label="Airport map zoom"><button type="button" data-zoom="out" aria-label="Zoom out">−</button><output aria-live="polite">1.0×</output><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="fit" aria-label="Fit entire airport">FIT</button></div>
  <canvas id="jc-map-canvas" width="500" height="650" aria-label="Runways, taxiways, player location and live radar contacts"></canvas>
  <div id="jc-map-guidance" role="status" aria-live="polite">READY · SELECT A RUNWAY</div>
  <div id="jc-map-footer"><span id="jc-map-count">Radar synchronizing...</span><span id="jc-map-pilot">YOU</span></div>
@@ -11347,6 +11380,7 @@ function jcSurfaceEnsure(){
  });
  overlay.addEventListener('pointerdown',ev=>ev.stopPropagation());
  jcSurface=overlay;
+ jc175MapControls(overlay);
  return overlay;
 }
 function jcSurfaceToggle(open){
@@ -11812,7 +11846,7 @@ function jcSurfaceDraw(force=false){
  if(canvas.width!==pixelsW||canvas.height!==pixelsH){canvas.width=pixelsW;canvas.height=pixelsH;}
  ctx.setTransform(ratio,0,0,ratio,0,0);
  const airport=jetTrafficActiveAirport()||pt.from;
- if(jcSurfaceLastAirport!==airport){jcSurfaceTracks.clear();jcSurfaceLastAirport=airport;jcMapLastStatus=0;}
+ if(jcSurfaceLastAirport!==airport){jcSurfaceTracks.clear();jc175MapFit();jcSurfaceLastAirport=airport;jcMapLastStatus=0;}
  const ref=jcSurfaceReference(airport),isWSSS=airport==='WSSS';
  const wsssNames={'02L':'20R','02C':'20C','02R':'20L'};
  const wsssCanonicalFromGeo=(lat,lon)=>{
@@ -11846,11 +11880,15 @@ function jcSurfaceDraw(force=false){
   minY:Math.min(...geom.map(v=>v[1]))-260,maxY:Math.max(...geom.map(v=>v[1]))+160}:
   {minX:Math.min(...geom.map(v=>v[0]))-220,maxX:Math.max(...geom.map(v=>v[0]))+220,
    minY:Math.min(...geom.map(v=>v[1]))-220,maxY:Math.max(...geom.map(v=>v[1]))+220};
- const pad=40,scale=Math.min((W-2*pad)/Math.max(isWSSS?360:500,bounds.maxX-bounds.minX),
+ const pad=40,base=Math.min((W-2*pad)/Math.max(isWSSS?360:500,bounds.maxX-bounds.minX),
   (H-2*pad)/Math.max(isWSSS?900:750,bounds.maxY-bounds.minY));
+ const v=jc175MapView,scale=base*v.zoom,midX=(bounds.maxX+bounds.minX)/2,midY=(bounds.maxY+bounds.minY)/2;
+ v.frame={w:W,h:H,base,spanX:bounds.maxX-bounds.minX,spanY:bounds.maxY-bounds.minY};
  const drawW=(bounds.maxX-bounds.minX)*scale,drawH=(bounds.maxY-bounds.minY)*scale;
- const left=(W-drawW)/2,top=(H-drawH)/2;
- const atPoint=p=>[left+(p[0]-bounds.minX)*scale,top+(p[1]-bounds.minY)*scale];
+ const left=(W-drawW)/2-v.x*scale,top=(H-drawH)/2-v.y*scale;
+ const atPoint=p=>[W/2+(p[0]-midX-v.x)*scale,H/2+(p[1]-midY-v.y)*scale];
+ const zoomBar=overlay.querySelector('#jc175-map-zoom');
+ if(zoomBar){const output=zoomBar.querySelector('output'),label=v.zoom.toFixed(1)+'×';if(output.textContent!==label)output.textContent=label;zoomBar.querySelector('[data-zoom="out"]').disabled=v.zoom<=.60001;zoomBar.querySelector('[data-zoom="in"]').disabled=v.zoom>=7.999;}
  const atGeo=p=>isWSSS?atPoint(wsssCanonicalFromGeo(...p)):atPoint(jcSurfaceXYOnRadar(...p,coords[0]?.origin||[0,0]));
  const inverse=jc175SurfaceInverse(airport);
  const worldGeo=(x,z)=>inverse?.(x,z)||jcSurfaceWorldToGeo(x,z,ref);
@@ -11874,7 +11912,7 @@ function jcSurfaceDraw(force=false){
   for(const [i,poly] of mapped.terminals.entries()){const name=mapped.labels[i];if(!name||poly.length<3)continue;const q=atGeo(poly.reduce((a,b)=>[a[0]+b[0]/poly.length,a[1]+b[1]/poly.length],[0,0]));ctx.fillText(name.replace('Airport','').slice(0,25),...q);}
   const occupied=new Set(simulatedContacts.filter(p=>p.onGround&&p.gate).map(p=>p.gate)),labels=[];
   for(const g of mapped.gates){const p=atGeo(g.point);ctx.fillStyle=occupied.has(g.id)?'#f8c680':'#7496aa';ctx.fillRect(p[0]-1.5,p[1]-1.5,3,3);
-   if(scale>.085&&!labels.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<20)){ctx.font='8px system-ui';ctx.fillText(g.id,p[0],p[1]-5);labels.push(p);}
+   if(scale>.085&&p[0]>8&&p[0]<W-8&&p[1]>10&&p[1]<H-8&&!labels.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<20)){ctx.font='8px system-ui';ctx.fillText(g.id,p[0],p[1]-5);labels.push(p);}
   }
  }else if(isWSSS&&coords.length===3){
   const L=jetChangiRunways['02L'],R=jetChangiRunways['02R'];

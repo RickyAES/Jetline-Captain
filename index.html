@@ -123,7 +123,7 @@
     @media(max-width:650px){.radarMapStyle{top:44px;left:5px}.radarMapStyle button{padding:4px 6px;font-size:9px}
       #radarMapAttribution{bottom:45px;font-size:9px}}
     .radarRadar{position:relative;overflow:hidden;border-radius:14px;border:1px solid #235d67;background:#061f2d;aspect-ratio:1/1;min-height:260px;max-height:480px}
-    #radarCanvas{display:block;width:100%;height:100%;touch-action:manipulation}
+    #radarCanvas{display:block;width:100%;height:100%;touch-action:none}
     /* A single unobtrusive in-map legend; does not cover the cockpit when closed. */
     #radarGroundLegend{position:absolute;left:7px;bottom:7px;z-index:3;display:flex;flex-wrap:wrap;gap:4px 9px;
       max-width:calc(100% - 14px);padding:5px 7px;background:#071c2bcc;border:1px solid #2b566b;
@@ -1071,7 +1071,7 @@
   let airports={}, radarAirport='SGALL', radarOpenState=false, radarManualAirport=false;
   let radarData=null, radarSelected=null, radarBusy=false, radarPoll=null, radarRequestId=0, radarAnim=0, radarLastFetchMs=0, radarLastFailMs=0;
   let radarScale=200;
-  const radarZoomSteps=[5,10,15,25,50,75,100,150,200], radarTrails=new Map();
+  const radarZoomSteps=[.5,1,2,3,5,10,15,25,50,75,100,150,200], radarTrails=new Map();
   // Verified points are stored in radarTrails. The following animated trail is
   // explicitly visual/predicted between ADS-B refreshes, not additional live reports.
   const radarDisplayStates=new Map(), radarAnimatedTrails=new Map();
