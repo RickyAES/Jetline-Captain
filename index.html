@@ -501,7 +501,7 @@
           <option value="SGARR">Singapore · descending (arrival possible)</option>
           <option value="SGDEP">Singapore · climbing (departure possible)</option>
           <option value="CHANGI">Changi airport activity · ground + nearby airborne</option>
-          <option value="TAXI">Changi ground · taxiing + stopped (all airlines)</option>
+          <option value="TAXI">Airport ground · taxiing + stopped (all airlines)</option>
         </select></label>
         <button id="radarRefresh" type="button">↻ REFRESH</button>
 <label style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;padding:7px;border:1px solid #8e6540;border-radius:7px;color:#ffd58f;background:#2b1a10c9"><input id="jcSimGroundToggle" type="checkbox" checked style="accent-color:#ffb75e;width:16px;height:16px"><span id="jc175SimLabel">SIM AIRCRAFT: ON</span></label>
@@ -1610,9 +1610,9 @@
   function enableRadarModes(code){
     const sg=(code==='SGALL'||!!SG_AIRFIELDS[code]);
     for(const mode of sgFilterModes){const opt=$('radarFilter').querySelector(`option[value="${mode}"]`);if(opt)opt.disabled=!sg;}
-    for(const mode of ['TAXI','CHANGI']){const opt=$('radarFilter').querySelector(`option[value="${mode}"]`);if(opt)opt.disabled=code!=='WSSS';}
+    for(const mode of ['TAXI','CHANGI']){const opt=$('radarFilter').querySelector(`option[value="${mode}"]`);if(opt)opt.disabled=mode==='CHANGI'&&code!=='WSSS';}
     if(!sg&&sgFilterModes.includes($('radarFilter').value))$('radarFilter').value='ALL';
-    if(code!=='WSSS'&&['TAXI','CHANGI'].includes($('radarFilter').value))$('radarFilter').value='ALL';
+    if(code!=='WSSS'&&$('radarFilter').value==='CHANGI')$('radarFilter').value='ALL';
   }
   function chooseRadarAirport(code, manual=false){
     if(!airports[code]||!$('radarAirport'))return;
@@ -3156,25 +3156,27 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     return pair&&Array.isArray(pair.a)&&Array.isArray(pair.b)?[pair.a,pair.b]:null;
   }
   function deliverAirportRadar(d,current){
+    if(!d||!current||d.airport?.icao!==current.code||Math.abs(Date.now()-Date.parse(d.asOf||d.fetchedAt||''))>95000||!Number.isFinite(Date.parse(d.asOf||d.fetchedAt||'')))return;
     jc143Observe(d);
     if(!gameLoaded||!d?.aircraft||!current)return;
     const native=flightApi();
     native?.setAirportTraffic?.({airport:current.code,reference:[current.lat,current.lon],
       asOf:d.asOf||d.fetchedAt,selectedRunway:current.runway,
       runways:runwayRecordsForGame(current).map(r=>({id:r.id,a:r.a,b:r.b,source:r.source||'airport directory'})),
-      runwayEnds:runwayForGame(current),aircraft:d.aircraft});
+      runwayEnds:runwayForGame(current),aircraft:d.aircraft.filter(a=>!a.simulated&&!a.predicted&&!a.radarOnly&&!a.simulatedDeparture&&!a.localLanding).map(a=>({...a,seenPos:a.seenPos??a.ageSec,verticalRate:a.verticalRate??a.verticalRateFpm}))});
   }
+  window.__jc175SharedRadarActive=()=>!!(gameLoaded&&taxiFlightAirport());
   async function syncTaxiRadar(){
     const current=taxiFlightAirport();
     if(!current||taxiRadarFetching||document.visibilityState==='hidden')return;
     const stamp=Date.now();
     // A pilot's current airport needs runway data even if RADAR is never opened.
     ensureAirportRunways(current.code);
-    if(current.code===taxiRadarFlightAirport&&stamp-taxiRadarLastMs<Math.max(2800,taxiRadarBackoffMs))return;
+    if(current.code===taxiRadarFlightAirport&&stamp-taxiRadarLastMs<Math.max(20000,taxiRadarBackoffMs))return;
     taxiRadarFetching=true;taxiRadarFlightAirport=current.code;taxiRadarLastMs=stamp;
     try{
       // Reuse the radar modal's fresh dataset if its airport matches the game.
-      if(radarData?.airport?.icao===current.code&&stamp-radarLastFetchMs<2600){
+      if(radarData?.airport?.icao===current.code&&stamp-radarLastFetchMs<20000){
         taxiRadarLive=radarData;deliverAirportRadar(radarData,current);return;
       }
       const url='/api/radar?'+new URLSearchParams({airport:current.code,lat:String(current.lat),
