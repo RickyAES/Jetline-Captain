@@ -7943,7 +7943,7 @@ function jcChangiSync3DGround(){
  for(const a of aircraft){
   const hex=String(a?.hex||'').toLowerCase();
   if(drawn>=65||jetTraffic.stableTracks.get(hex)?.localLanding||renderedLiveIds.has(hex)||(parkedHex.has(hex)&&Number(a.speedKt||0)<=3))continue;
-  if(!Number.isFinite(a.lat)||!Number.isFinite(a.lon)||a.onGround!==true)continue;
+  if(!Number.isFinite(a.lat)||!Number.isFinite(a.lon)||a.onGround!==true||Number(a.speedKt)>=3)continue;
   // A stopped observed aircraft can still be parked away from a known gate or
   // waiting at a holding point. Render it only if there is no existing model.
   // Live ground contacts are ALWAYS kept at their reported geographic position.
@@ -8880,10 +8880,10 @@ function jetTrafficObservedCourse(a){
  const fallback=Number.isFinite(reported)?((reported%360)+360)%360:0;
  const stable=jetTraffic.stableTracks.get(a?.id);
  if(!stable||!Number.isFinite(stable.motionBearing)||!Number.isFinite(stable.motionAt)||
-    !(Number(a?.speedKt)>=28))return fallback;
+    !(Number(a?.speedKt)>=(a?.onGround?3:28)))return fallback;
  const lastFixTime=jetTraffic.liveAt-(Math.max(0,Number(a.seenPos)||0)*1000);
  const freshness=lastFixTime-stable.motionAt;
- if(freshness<-1000||freshness>18000)return fallback;
+ if(freshness<-1000||freshness>(a?.onGround?28000:18000))return fallback;
  // A strong, measured ground vector is more trustworthy than a transient
  // opposite track heading. Otherwise retain radar's directly reported track.
  const conflict=Math.abs(((fallback-stable.motionBearing+540)%360)-180);
@@ -8898,10 +8898,10 @@ function jetTrafficObserveMotion(a,track){
   const north=(lat-track.fixLat)*111195;
   const east=(lon-track.fixLon)*111195*Math.cos(lat*Math.PI/180);
   const meters=Math.hypot(east,north);
-  if(seconds<=35&&seconds>=.95&&meters>=18&&meters<=800){
+  if(seconds<=35&&seconds>=.95&&meters>=(a.onGround?6:18)&&meters<=800){
    const measuredKnots=meters/seconds*1.943844;
    // Reject GPS jumps, a changed transponder location, and static jitter.
-   if(measuredKnots>=17&&measuredKnots<=370&&
+   if(measuredKnots>=(a.onGround?3:17)&&measuredKnots<=370&&
       Math.abs(measuredKnots-(Number(a.speedKt)||0))<=Math.max(48,(Number(a.speedKt)||0)*.75)){
     track.motionBearing=(Math.atan2(east,north)*180/Math.PI+360)%360;
     track.motionAt=sampledAt;
@@ -10755,7 +10755,8 @@ function jc175ObservedDeparturePose(track,now){
  const lift=Math.min(1.85,Math.max(0,rotate-.75)),y=l.airborneHandover?l.initialHeight+t*5.2:.46+.55*lift*lift+climb*5.2;
  const gear=1-Math.max(0,Math.min(1,(climb-3)/5)),onGround=!l.airborneHandover&&rotate<.75;
  let x=A.x,z=A.z,yaw=Math.atan2(-(B.x-A.x),-(B.z-A.z));
- if(l.initialPose&&t<2){const q=jetTrafficLocalLandingPoint(l,l.along),u=1-t/2;if(q){x+=(l.initialPose.x-q.x)*u;z+=(l.initialPose.z-q.z)*u;}}
+ // Takeoff always stays on its runway axis; no lateral slide from a stale taxi pose.
+ if(l.initialPose&&t<2){const q=jetTrafficLocalLandingPoint(l,l.along),u=1-t/2;if(q){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),offset=(l.initialPose.x-q.x)*fx+(l.initialPose.z-q.z)*fz;const n=Math.max(-20,Math.min(0,offset))*u;x+=fx*n;z+=fz*n;}}
  return {x,z,y,yaw,pitch,gear,onGround,stage:t<l.rollTime?'SIMULATED TAKEOFF ROLL':rotate<2.6&&!l.airborneHandover?'SIMULATED ROTATE':gear>.01?'SIMULATED INITIAL CLIMB':'SIMULATED CLIMB · GEAR UP',speedKt:(t<l.rollTime?l.speed+l.accel*roll:l.vr+Math.min(35,climb*.65))*1.943844,runway:l.runway,runwayBase:l.runwayBase,localDeparture:true,estimated:true};
 }
 function jc175StartObservedDeparture(a,now){
@@ -10777,6 +10778,133 @@ function jc175StartObservedDeparture(a,now){
  if(track.localDeparture.airport==='WSSS')track.localDeparture.runwayBase=({'20R':'02L','20C':'02C','20L':'02R'})[m.designation]||m.designation;
  return jc175ObservedDeparturePose(track,now);
 }
+// Ground movement uses a single path cursor and the local path tangent.
+// ADS-B positions remain untouched in the independent live radar feed.
+let jc175GroundNetworkCache=null;
+function jc175GroundNetwork(){
+ const airport=jetTrafficActiveAirport();
+ let source,graph;
+ if(airport==='WSSS'){
+  source=jc175ArrivalGraph();if(!source)return null;
+  const key=[airport,_t?.depX,_t?.depZ,_t?.thrB,jc157Arrival()].join('|');
+  if(jc175GroundNetworkCache?.source===source&&jc175GroundNetworkCache.key===key)return jc175GroundNetworkCache;
+  const nodes=source.nodes.map(n=>({p:jc157CampusWorld(...n.p),edges:new Map()}));
+  for(let i=0;i<nodes.length;i++)for(const j of source.nodes[i].edges.keys()){
+   const d=Math.hypot(nodes[i].p[0]-nodes[j].p[0],nodes[i].p[1]-nodes[j].p[1]);if(d>.02)nodes[i].edges.set(j,d);
+  }
+  graph={nodes};
+  jc175GroundNetworkCache={source,key,graph};
+ }else{
+  const v=jc175VtbsGeom();if(!v?.graph)return null;
+  source=v.graph;
+  if(jc175GroundNetworkCache?.source===source&&jc175GroundNetworkCache.key===v.key)return jc175GroundNetworkCache;
+  jc175GroundNetworkCache={source,key:v.key,graph:source};
+ }
+ const n=jc175GroundNetworkCache;n.edges=[];
+ for(let i=0;i<n.graph.nodes.length;i++)for(const j of n.graph.nodes[i].edges.keys())if(j>i){
+  const a=n.graph.nodes[i].p,b=n.graph.nodes[j].p,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  if(length>.02)n.edges.push({i,j,a,b,dx,dz,length,yaw:Math.atan2(-dx,-dz)});
+ }
+ return n;
+}
+function jc175GroundWrap(x){return Math.atan2(Math.sin(x),Math.cos(x));}
+function jc175GroundMatch(network,p,yaw,limit=35){
+ let best=null;
+ for(const e of network.edges){
+  const t=Math.max(0,Math.min(1,((p[0]-e.a[0])*e.dx+(p[1]-e.a[1])*e.dz)/(e.length*e.length)));
+  const q=[e.a[0]+e.dx*t,e.a[1]+e.dz*t],distance=Math.hypot(q[0]-p[0],q[1]-p[1]);
+  if(distance>limit)continue;
+  const d=Number.isFinite(yaw)?Math.abs(jc175GroundWrap(e.yaw-yaw)):0,reverse=d>Math.PI/2,angle=reverse?Math.PI-d:d;
+  const score=distance+angle*5;
+  if(!best||score<best.score)best={edge:e,t,p:q,distance,score,yaw:reverse?jc175GroundWrap(e.yaw+Math.PI):e.yaw};
+ }
+ return best;
+}
+function jc175GroundConnect(n,start,end,yaw,maxLength){
+ const a=start.edge,b=end.edge,g=n.graph;
+ const choices=[];
+ const offer=points=>{
+  const r=jc175GatePath(points);if(!r||r.length<.1||r.length>maxLength)return;
+  const begin=jc175TaxiRouteYaw(r,0),finish=jc175TaxiRouteYaw(r,r.length);
+  const first=Math.abs(jc175GroundWrap(begin-yaw)),last=Math.abs(jc175GroundWrap(finish-end.yaw));
+  if(first>Math.PI*.70||last>Math.PI*.75)return;
+  // Never accept a route with an internal reciprocal corner.
+  for(let i=1;i<r.points.length-1;i++){
+   const A=r.points[i-1],B=r.points[i],C=r.points[i+1],u=Math.atan2(B[1]-A[1],B[0]-A[0]),v=Math.atan2(C[1]-B[1],C[0]-B[0]);
+   if(Math.abs(jc175GroundWrap(v-u))>Math.PI*.80)return;
+  }
+  choices.push({route:r,score:r.length+first*24+last*12});
+ };
+ if(a.i===b.i&&a.j===b.j)offer([start.p,end.p]);
+ // Endpoints of the matched edges are joined only by actual graph edges.
+ for(const from of [a.i,a.j]){
+  const sp=jc175GateShortest(g,from);
+  for(const to of [b.i,b.j]){
+   if(!Number.isFinite(sp.dist[to])||sp.dist[to]>maxLength)continue;
+   const chain=[];
+   for(let i=to;i>=0;i=sp.prev[i]){chain.push(g.nodes[i].p);if(i===from)break;}
+   chain.reverse();offer([start.p,...chain,end.p]);
+  }
+ }
+ return choices.sort((a,b)=>a.score-b.score)[0]?.route||null;
+}
+function jc175GroundAdvance(state,now,speed){
+ const elapsed=Math.max(0,Math.min(.20,(now-state.at)/1000));state.at=now;
+ if(state.route&&speed>0){
+  state.d=Math.min(state.route.length,state.d+elapsed*speed);
+  state.p=jc175TaxiRoutePoint(state.route,state.d);state.yaw=jc175TaxiRouteYaw(state.route,state.d);
+ }
+ return state;
+}
+function jc175GroundVisual(a,now){
+ if(!a.onGround||a.simulated||a.simulatedDeparture||a.radarOnly)return null;
+ const track=jetTraffic.stableTracks.get(a.id);if(!track)return null;
+ const network=jc175GroundNetwork();if(!network)return null;
+ const speed=Math.max(0,Number(a.speedKt)||0),fix=jetTraffic.liveAt-Math.max(0,Number(a.seenPos)||0)*1000,age=now-fix;
+ if(age>95000||age< -2000)return null;
+ const airport=jetTrafficActiveAirport(),heading=jetTrafficObservedCourse(a),rad=heading*Math.PI/180;
+ const project=(lat,lon)=>{
+  if(airport==='WSSS'&&!jc157Arrival()){const q=jetWSSSAlongCross(lat,lon),p=jc157CampusWorld(q.cross*jetWSSSScale.across,-q.along*jetWSSSScale.along);return {x:p[0],z:p[1],scale:jetWSSSScale.along};}
+  return jetTrafficWorldMapPoint(lat,lon);
+ };
+ const raw=project(a.lat,a.lon),ahead=project(a.lat+Math.cos(rad)*40/111195,a.lon+Math.sin(rad)*40/(111195*Math.max(.12,Math.cos(a.lat*Math.PI/180))));
+ if(!raw||!ahead)return null;
+ const yaw=Math.atan2(-(ahead.x-raw.x),-(ahead.z-raw.z)),scale=Math.max(.17,Math.min(1.3,raw.scale||.6));
+ // Runway rolls and takeoffs have their own single continuous trajectory.
+ const match=jc175ObservedDepartureMatch(a);
+ const onRunway=match&&Math.abs(match.cross)<18&&match.along>=0&&match.along<=match.lengthMeters&&Math.abs(jc175GroundWrap((heading-match.course)*Math.PI/180))<.38;
+ if(onRunway&&speed>=35){delete track.groundPath;return null;}
+ let state=track.groundPath;
+ if(state?.network!==network)state=null;
+ if(speed<3&&!state)return null; // preserve exact observed parked stand
+ if(!state||fix>state.fix+500){
+  const end=jc175GroundMatch(network,[raw.x,raw.z],speed>=3?yaw:state?.yaw,35);
+  if(!state){
+   if(!end)return null; // unmatchable contacts are rendered as stationary observations
+   state={network,p:end.p,yaw:end.yaw,fix,at:now,route:null,d:0,speed:0};
+   // Initial motion is restricted to the known edge; never guess a turn.
+   if(speed>=3){
+    const e=end.edge,forward=Math.abs(jc175GroundWrap(end.yaw-e.yaw))<Math.PI/2,goal=forward?e.b:e.a;
+    const distance=Math.min(Math.hypot(goal[0]-end.p[0],goal[1]-end.p[1]),speed*.514444*scale*4);
+    const q=[end.p[0]-Math.sin(end.yaw)*distance,end.p[1]-Math.cos(end.yaw)*distance];
+    state.route=jc175GatePath([end.p,q]);
+   }
+  }else{
+   const previousFix=state.fix;state.fix=fix;state.at=now;state.route=null;state.d=0;
+   if(end&&speed>=3){
+    const start=jc175GroundMatch(network,state.p,state.yaw,8),distance=Math.hypot(end.p[0]-state.p[0],end.p[1]-state.p[1]);
+    const limit=Math.min(600,Math.max(45,distance*2.4+24,speed*.514444*scale*Math.min(45,(fix-previousFix)/1000+8)*1.8));
+    if(start)state.route=jc175GroundConnect(network,start,end,state.yaw,limit);
+    if(state.route){state.p=state.route.points[0];state.yaw=jc175TaxiRouteYaw(state.route,0);}
+   }
+  }
+  track.groundPath=state;
+ }
+ const velocity=speed>=3&&age<=65000?Math.min(15,speed*.514444*scale):0;
+ jc175GroundAdvance(state,now,velocity);
+ const moving=!!state.route&&state.d<state.route.length-.02&&velocity>0;
+ return {x:state.p[0],z:state.p[1],y:airport==='WSSS'?.26:.46,yaw:state.yaw,stage:moving?'TAXI PATH ESTIMATE':'TAXI HOLD',onGround:true,groundPath:true,estimated:true,speedKt:moving?speed:0,pitch:0,gear:1};
+}
 function jetTrafficPosition(a,now){
  const continuation=jc175ObservedDeparturePose(jetTraffic.stableTracks.get(a.id),now)||jc175StartObservedDeparture(a,now);if(continuation)return continuation;
  if(!jetTraffic.liveRef)return null;
@@ -10788,6 +10916,11 @@ function jetTrafficPosition(a,now){
  if(stable?.localLanding){
   const simulated=jetTrafficSimulatedLandingPosition(a,now);
   if(simulated)return simulated;
+ }
+ const surface=jc175GroundVisual(a,now);if(surface)return surface;
+ if(a.onGround&&a.speedKt>=3&&a.speedKt<35&&(wsss||jc175CampusData())){
+  const r=wsss&&!jc157Arrival()?(()=>{const q=jetWSSSAlongCross(a.lat,a.lon),p=jc157CampusWorld(q.cross*jetWSSSScale.across,-q.along*jetWSSSScale.along);return {x:p[0],z:p[1]};})():jetTrafficWorldMapPoint(a.lat,a.lon);
+  if(r){const old=jetTraffic.liveModels.get(a.id),yaw=old?.yaw??jetTrafficWorldYaw(jetTrafficObservedCourse(a));return {x:old?.x??r.x,z:old?.z??r.z,y:wsss?.26:.46,yaw,groundPath:true,estimated:true,onGround:true,speedKt:0,stage:'TAXI PATH UNCONFIRMED'};}
  }
  // Airport-specific threshold geometry drives non-Changi aircraft, and also
  // Changi arrivals at the destination scenery (not the departure strip).
@@ -11382,17 +11515,17 @@ function jetTrafficDrawLiveContacts(dt){
   }
   if(entry.group.parent!==It.scene)It.scene.add(entry.group);
   entry.group.visible=true;
-  if(target.localLanding||target.localDeparture){
+  if(target.localLanding||target.localDeparture||target.groundPath){
    // Every frame uses a deterministic local runway trajectory, not a new
    // position from radar or a delayed interpolation that lags touchdown.
    entry.x=target.x;entry.z=target.z;entry.y=target.y;
    entry.yaw=target.yaw;entry.vx=0;entry.vz=0;
   }else jetTrafficSmoothMotion(entry,target,a,dt,now);
   entry.group.position.set(entry.x,entry.y,entry.z);
-  entry.group.rotation.order='YXZ';entry.group.rotation.set((target.pitch||0)*Math.PI/180,entry.yaw,target.localLanding?0:entry.bank||0);
+  entry.group.rotation.order='YXZ';entry.group.rotation.set((target.pitch||0)*Math.PI/180,entry.yaw,(target.localLanding||target.localDeparture||target.groundPath)?0:entry.bank||0);
   entry.group.userData.callsign=jetTrafficCallsign(a);
   entry.group.userData.onGround=target.localLanding?/ROLLOUT|TAXI|PARKED|HOLD FOR GATE/.test(target.stage):a.onGround;
-  entry.group.userData.reportedSpeedKt=target.speedKt??a.speedKt;
+  entry.group.userData.reportedSpeedKt=target.speedKt??a.speedKt;entry.group.userData.groundPath=!!target.groundPath;
   entry.group.userData.stage=target.stage;entry.group.userData.gate=target.gate||null;entry.group.userData.terminal=target.terminal||null;entry.group.userData.gateSource=target.gateSource||null;entry.group.userData.parked=!!target.parked;
   entry.group.userData.visualRunway=target.runway;
   entry.group.userData.approachDirection=target.runway;
@@ -13799,16 +13932,43 @@ function jc175VtbsArrivalPlan(l,a,A,fx,fz){
  }return null;
 }
 function jc175VtbsDeparturePlan(g,r,reverse=false){
- const v=jc175VtbsGeom();if(!v)return null;
+ const v=jc175VtbsGeom(),network=jc175GroundNetwork();if(!v||!network)return null;
  const A=jc175VtbsPoint(reverse?r.b:r.a),B=jc175VtbsPoint(reverse?r.a:r.b);
- const L=Math.hypot(B[0]-A[0],B[1]-A[1]),fx=(B[0]-A[0])/L,fz=(B[1]-A[1])/L;
- const candidates=v.graph.nodes.map((n,i)=>{const dx=n.p[0]-A[0],dz=n.p[1]-A[1];return {i,along:dx*fx+dz*fz,cross:Math.abs(-dx*fz+dz*fx)};}).filter(p=>p.along>0&&p.along<Math.min(220,L*.12)&&p.cross>25&&p.cross<145).sort((a,b)=>a.along+a.cross-b.along-b.cross);
- const sp=jc175GateShortest(v.graph,g.node);
- for(const e of candidates.filter(p=>Number.isFinite(sp.dist[p.i])).slice(0,40)){
- const hold=v.graph.nodes[e.i].p,line=[A[0]+fx*e.along,A[1]+fz*e.along],origin=[line[0]+fx*30,line[1]+fz*30];
- const chain=jc175VtbsPath(g.node,e.i,v.graph),taxi=jc175GatePath([g.lead,...chain]),lineup=jc175GatePath([hold,line,origin]);
- if(!jc175ForwardLineup(taxi,lineup,Math.atan2(-fx,-fz))||L-e.along-30<350)continue;
- return {gate:g.gate,terminal:g.terminal,runway:r.id.split('/')[reverse?1:0],base:r.id,park:g.park,lead:g.lead,hold,taxi,lineup,origin,yaw:Math.atan2(-fx,-fz),length:L-e.along-30,parkYaw:g.yaw};
+ const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<350)return null;
+ const fx=(B[0]-A[0])/L,fz=(B[1]-A[1])/L,yaw=Math.atan2(-fx,-fz);
+ const coord=p=>{const dx=p[0]-A[0],dz=p[1]-A[1];return {along:dx*fx+dz*fz,cross:Math.abs(-dx*fz+dz*fx)};};
+ const sp=jc175GateShortest(v.graph,g.node),nodes=v.graph.nodes.map((n,i)=>({i,...coord(n.p)}));
+ const chainTo=end=>{const chain=[];for(let i=end;i>=0;i=sp.prev[i]){chain.push(v.graph.nodes[i].p);if(i===g.node)break;}return chain.reverse();};
+ // Validate every runway-entry segment against the taxiway network before
+ // releasing aircraft. Outside the runway pavement, the route must remain
+ // within its drawn taxiway width, not cross grass toward the threshold.
+ const onPavement=route=>{
+  if(!route)return false;
+  for(let d=0;d<=route.length;d+=2.5){const q=jc175TaxiRoutePoint(route,d),c=coord(q);
+   if(c.along>=-5&&c.along<=L+5&&c.cross<=18)continue;
+   if(!jc175GroundMatch(network,q,undefined,6.5))return false;
+  }return true;
+ };
+ const make=(chain,holdIndex,entry)=>{
+  const c=coord(entry),line=[A[0]+fx*c.along,A[1]+fz*c.along],origin=[line[0]+fx*30,line[1]+fz*30];
+  const hold=chain[holdIndex],taxi=jc175GatePath([g.lead,...chain.slice(0,holdIndex+1)]),lineup=jc175GatePath([...chain.slice(holdIndex),line,origin]);
+  if(!jc175ForwardLineup(taxi,lineup,yaw)||L-c.along-30<350||!onPavement(lineup))return null;
+  return {gate:g.gate,terminal:g.terminal,runway:r.id.split('/')[reverse?1:0],base:r.id,park:g.park,lead:g.lead,hold,taxi,lineup,origin,yaw,length:L-c.along-30,parkYaw:g.yaw};
+ };
+ // Prefer a connected taxiway which actually reaches the runway. Split the
+ // same graph route into a taxi phase and a hold/line-up phase.
+ const entries=nodes.filter(p=>p.along>=0&&p.along<Math.min(350,L*.18)&&p.cross<18&&Number.isFinite(sp.dist[p.i])).sort((a,b)=>a.along+a.cross*2+sp.dist[a.i]*.04-b.along-b.cross*2-sp.dist[b.i]*.04);
+ for(const e of entries.slice(0,24)){
+  const chain=chainTo(e.i);let h=-1;
+  for(let k=chain.length-2;k>=0;k--){if(coord(chain[k]).cross>=28){h=k;break;}}
+  if(h<0||coord(chain[h]).cross>135)continue;
+  const plan=make(chain,h,chain.at(-1));if(plan)return plan;
+ }
+ // A taxiway may terminate just outside a runway in the source map.
+ // Use only a short, visible connector that passes the same pavement test.
+ const candidates=nodes.filter(p=>p.along>0&&p.along<Math.min(300,L*.15)&&p.cross>25&&p.cross<145&&Number.isFinite(sp.dist[p.i])).sort((a,b)=>a.along+a.cross-b.along-b.cross);
+ for(const e of candidates.slice(0,60)){
+  const chain=chainTo(e.i),plan=make(chain,chain.length-1,chain.at(-1));if(plan)return plan;
  }return null;
 }
 function jc175VtbsClear(){
@@ -13849,7 +14009,6 @@ function jc175VtbsBuild(v){
  const onStrip=p=>runways.some(([a,b])=>jc175RampSegmentDistance(p,a,b)<34);
  for(const line of data.lines)for(let j=1;j<line.length;j++){const a=v.graph.nodes[line[j-1]].p,b=v.graph.nodes[line[j]].p,d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<.1)continue;
   if(jc175RampLineHits(a,b,onStrip,8)){
-   if(!data.coastalTaxiDecks?.length)continue;
    const n=Math.max(1,Math.ceil(d/4));for(let k=0;k<n;k++){const f=k/n,g=(k+1)/n,p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],q=[a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g];if(!jc175RampLineHits(p,q,onStrip,2))pavementLines.push([p,q,d/n]);}
    continue;
   }pavementLines.push([a,b,d]);}
