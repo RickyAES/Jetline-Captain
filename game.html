@@ -6974,25 +6974,16 @@ function jcChangiAnimateFleet(now=Date.now()){
  for(const plane of layer.children){
   const f=plane.userData.flightRecord;
   if(!f)continue;
+  const key=String(f.flight||''),gate=plane.userData.gate;
+  const active=jc175Departure.items.some(v=>v.plan.gate===gate||v.record&&String(v.record.flight||'')===key);
   const pose=jcChangiTrafficPose(f,now);
-  // Do not draw departed, cancelled, or observed contacts as a second plane.
-  plane.visible=!!pose&&!pose.observed;
+  plane.visible=!!pose&&!pose.observed&&!active&&!jc175Departure.departed.has(key)&&!jc175Departure.used.has(gate);
   if(!plane.visible)continue;
-  const a=layer.userData.worldAt(pose.x,pose.z);
-  const parked=pose.stage==='SIM AT GATE';
-  const dock=plane.userData.dockBaseWorld;
-  // When parked, preserve the nose-in dock base instead of undoing the
-  // stand offset each animation tick. Preserve its aerobridge door anchor.
-  plane.position.set(parked&&dock?dock[0]:a[0],0,parked&&dock?dock[1]:a[1]);
-  const b=layer.userData.worldAt(pose.next.x,pose.next.z);
-  // Park nose-in while passengers board; push back tail-first, then turn
-  // the aircraft nose INTO its forward taxi/takeoff movement direction.
-  const initial=Number(plane.userData.dockRotation)||0;
-  if(!['SIM AT GATE','SIM PUSHBACK'].includes(pose.stage)&&Math.hypot(b[0]-a[0],b[1]-a[1])>1){
-   const heading=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));
-   plane.rotation.y=initial+heading-(Number(plane.userData.dockYaw)||0);
-  }else plane.rotation.y=initial;
-  plane.userData.stage=pose.stage;
+  const dock=plane.userData.dockBaseWorld,stand=jcChangiGateLookup.get(gate);
+  if(dock)plane.position.set(dock[0],0,dock[1]);
+  else if(stand){const w=layer.userData.worldAt(stand.x,stand.z);plane.position.set(w[0],0,w[1]);}
+  plane.rotation.y=Number(plane.userData.dockRotation)||0;
+  plane.userData.stage='SIM AT GATE';
  }
  jcChangiSyncPassengerBridges();
 }
@@ -11000,18 +10991,32 @@ function jetTrafficSmoothMotion(entry,target,a,dt,now){
  const initialX=entry.x,initialZ=entry.z;
  if(a.onGround&&Number(a.speedKt)<50){
   const step=Math.max(.001,Math.min(.1,Number(dt)||.016)),dx=target.x-entry.x,dz=target.z-entry.z,d=Math.hypot(dx,dz);
-  const moving=Number(a.speedKt)>=3,scale=jetTrafficActiveAirport()==='WSSS'?.60:.35;
+  const speedKt=Math.max(0,Number(a.speedKt)||0),moving=speedKt>=3,scale=jetTrafficActiveAirport()==='WSSS'?.60:.35;
   const age=Math.max(0,(now-jetTraffic.liveAt)/1000+Math.max(0,Number(a.seenPos)||0));
-  const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
-  const toward=d>.15?Math.atan2(-dx,-dz):entry.yaw;
-  // Follow the actual correction direction only while moving; parked aircraft keep their heading.
-  const behind=Math.abs(wrap(toward-target.yaw))>Math.PI*.65&&d<12;const aim=moving&&d>.8&&!behind?toward:target.yaw,err=wrap(aim-entry.yaw);
-  const maxTurn=step*Math.PI/7;
-  entry.yaw+=Math.max(-maxTurn,Math.min(maxTurn,err));
-  const speed=moving?Math.min(12,Math.max(0,Number(a.speedKt)||0)*.514444*scale):0;
-  const forward=Math.max(0,Math.cos(wrap(toward-entry.yaw)));
-  const move=moving&&!behind&&d>.1&&age<65?Math.min(d,(speed+Math.min(4,d*.35))*step*forward):0;
-  entry.x-=Math.sin(entry.yaw)*move;entry.z-=Math.cos(entry.yaw)*move;
+  const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v)),toward=d>.15?Math.atan2(-dx,-dz):entry.yaw;
+  // Stops retain their last nose direction. Do not interpret a stopped
+  // transponder's track (often zero or reciprocal) as an instruction to turn.
+  if(moving&&age<65){
+   const fix=jetTraffic.liveAt-Math.max(0,Number(a.seenPos)||0)*1000;
+   if(!Number.isFinite(entry.groundCourseFix)||fix>entry.groundCourseFix+500){
+    const difference=wrap(target.yaw-entry.yaw),displacement=entry.groundFixPoint?Math.hypot(target.x-entry.groundFixPoint.x,target.z-entry.groundFixPoint.z):0;
+    const courseEvidence=entry.groundFixPoint&&displacement>6?Math.atan2(-(target.x-entry.groundFixPoint.x),-(target.z-entry.groundFixPoint.z)):null;
+    const consistent=courseEvidence!==null&&Math.abs(wrap(courseEvidence-target.yaw))<Math.PI/4;
+    // Permit normal taxiway bends; require actual new motion for a reciprocal turn.
+    if(Math.abs(difference)<Math.PI*.55||consistent&&Math.abs(difference)<Math.PI*.85)entry.groundAim=target.yaw;
+    entry.groundFixPoint={x:target.x,z:target.z};entry.groundCourseFix=fix;
+   }
+   const aim=Number.isFinite(entry.groundAim)?entry.groundAim:entry.yaw;
+   const behind=d>.15&&Math.abs(wrap(toward-entry.yaw))>Math.PI*.55;
+   // Hold instead of taxiing back toward a delayed fix. Re-acquire only when
+   // the aircraft receives a forward position or credible turning direction.
+   const err=wrap(aim-entry.yaw),maxTurn=step*Math.PI/7;
+   if(!behind||Math.abs(err)> .15&&Math.abs(wrap(toward-aim))<Math.PI/2)entry.yaw+=Math.max(-maxTurn,Math.min(maxTurn,err));
+   const forward=Math.max(0,Math.cos(wrap(toward-entry.yaw)));
+   const speed=Math.min(12,speedKt*.514444*scale);
+   const move=d>.1?Math.min(d,(speed+Math.min(4,d*.35))*step*forward):0;
+   entry.x-=Math.sin(entry.yaw)*move;entry.z-=Math.cos(entry.yaw)*move;
+  }
   entry.y+=(target.y-entry.y)*Math.min(1,step*5);entry.vx=0;entry.vz=0;entry.bank=0;
   entry.prevTarget={x:target.x,y:target.y,z:target.z,at:now,yaw:entry.yaw};return;
  }
@@ -11352,6 +11357,7 @@ function jetTrafficDrawLiveContacts(dt){
  for(const {a,target,camDist,far} of selected){
   visible.add(a.id);
   let entry=jetTraffic.liveModels.get(a.id);
+  const previousGround=a.onGround&&entry?{x:entry.x,y:entry.y,z:entry.z,yaw:entry.yaw,groundAim:entry.groundAim,groundFixPoint:entry.groundFixPoint,groundCourseFix:entry.groundCourseFix}:null;
   // Airline may be blank in one ADS-B update and acquire a callsign in the
   // next. Rebuild from the same ICAO24 contact when SIA identity becomes known.
   if(entry&&!entry.arrivalModel&&!target.localLanding&&(entry.group.userData.airline!==(jetTrafficIsSingapore(a)?'SINGAPORE_AIRLINES':'OTHER')||entry.group.userData.jc166Carrier!==jc166LiveCarrier(a))){
@@ -11371,6 +11377,7 @@ function jetTrafficDrawLiveContacts(dt){
    group.rotation.order='YXZ';group.rotation.set(0,target.yaw,0);
    entry={group,x:target.x,y:target.y,z:target.z,yaw:target.yaw,vx:0,vz:0,bank:0,
     prevTarget:{x:target.x,y:target.y,z:target.z,at:now,yaw:target.yaw}};
+   if(previousGround&&!target.localLanding&&!target.localDeparture)Object.assign(entry,previousGround);
    jetTraffic.liveModels.set(a.id,entry);
   }
   if(entry.group.parent!==It.scene)It.scene.add(entry.group);
@@ -13640,7 +13647,7 @@ function jc175DepartureRunwayPlan(stand,a,runway){
   const hold=jc157CampusWorld(end.x,end.z),line=jc157CampusWorld(lane.x,end.z),next=jc157CampusWorld(lane.x,end.z+sign*24);
   const edge=jc157CampusWorld(lane.x,end.z+sign*40),yaw=Math.atan2(-(next[0]-line[0]),-(next[1]-line[1]));
   const taxi=jc175GatePath([lead,...chain]),lineup=jc175GatePath([hold,line,next,edge]);
-  if(!taxi||!lineup)continue;
+  if(!jc175ForwardLineup(taxi,lineup,yaw))continue;
   const runwayEnd=jc157CampusWorld(lane.x,threshold+sign*lane.length);
   const length=Math.hypot(runwayEnd[0]-edge[0],runwayEnd[1]-edge[1]);if(length<350)continue;
   return {gate:stand.gate,terminal:stand.terminal,runway,base,park,lead,hold,taxi,lineup,origin:edge,yaw,length,parkYaw:Math.atan2(lead[0]-park[0],lead[1]-park[1])};
@@ -13673,6 +13680,11 @@ function jc175DeparturePose(plan,seconds,clear=true){
  return {...q(d),y,pitch,stage:t<rotateTime?'SIM ROTATE':climb<6?'SIM INITIAL CLIMB':'SIM CLIMB · GEAR UP',speedKt:155+Math.min(80,climb*1.7),gear:1-Math.max(0,Math.min(1,(climb-3)/5)),onGround:t<.75,thrust:1,done:climb>80};
 }
 // Managed scenery departures: no synthetic contact is injected into ADS-B.
+function jc175ForwardLineup(taxi,lineup,yaw){
+ if(!taxi||!lineup)return false;
+ const end=jc175TaxiRouteYaw(taxi,taxi.length),start=jc175TaxiRouteYaw(lineup,0),finish=jc175TaxiRouteYaw(lineup,lineup.length),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+ return Math.abs(wrap(start-end))<Math.PI*.70&&Math.abs(wrap(finish-yaw))<.12;
+}
 function jc175QueueHoldAt(p){return Math.hypot(p.lead[0]-p.park[0],p.lead[1]-p.park[1])/2.1+3+p.taxi.length/6;}
 function jc175QueueGap(item,other){
  // Aircraft footprints are in world-space; leave room for nose and tail.
@@ -13711,7 +13723,7 @@ function jc175QueueStep(item,items,dt,runwayFree,observed=[]){
    if(onPath&&near<gap+6){next=item.elapsed;waiting=true;break;}
   }
  }
- item.elapsed=next;
+ item.elapsed=Math.max(item.elapsed,next);
  const pose=jc175DeparturePose(item.plan,item.elapsed,item.cleared);
  if(waiting){pose.stage='SIM QUEUE HOLD';pose.speedKt=0;pose.thrust=.09;}
  item.pose=pose;return pose;
@@ -13792,11 +13804,12 @@ function jc175VtbsDeparturePlan(g,r,reverse=false){
  const L=Math.hypot(B[0]-A[0],B[1]-A[1]),fx=(B[0]-A[0])/L,fz=(B[1]-A[1])/L;
  const candidates=v.graph.nodes.map((n,i)=>{const dx=n.p[0]-A[0],dz=n.p[1]-A[1];return {i,along:dx*fx+dz*fz,cross:Math.abs(-dx*fz+dz*fx)};}).filter(p=>p.along>0&&p.along<Math.min(220,L*.12)&&p.cross>25&&p.cross<145).sort((a,b)=>a.along+a.cross-b.along-b.cross);
  const sp=jc175GateShortest(v.graph,g.node);
- const e=candidates.find(p=>Number.isFinite(sp.dist[p.i]));if(!e)return null;
+ for(const e of candidates.filter(p=>Number.isFinite(sp.dist[p.i])).slice(0,40)){
  const hold=v.graph.nodes[e.i].p,line=[A[0]+fx*e.along,A[1]+fz*e.along],origin=[line[0]+fx*30,line[1]+fz*30];
  const chain=jc175VtbsPath(g.node,e.i,v.graph),taxi=jc175GatePath([g.lead,...chain]),lineup=jc175GatePath([hold,line,origin]);
- if(!taxi||!lineup||L-e.along-30<350)return null;
+ if(!jc175ForwardLineup(taxi,lineup,Math.atan2(-fx,-fz))||L-e.along-30<350)continue;
  return {gate:g.gate,terminal:g.terminal,runway:r.id.split('/')[reverse?1:0],base:r.id,park:g.park,lead:g.lead,hold,taxi,lineup,origin,yaw:Math.atan2(-fx,-fz),length:L-e.along-30,parkYaw:g.yaw};
+ }return null;
 }
 function jc175VtbsClear(){
  const v=jc175Vtbs;
@@ -13989,7 +14002,7 @@ function jc175ChangiTaxiTick(dt){
  if(!active){if(state.items.length||state.scene)jc175ChangiTaxiClear();return;}
  if(state.scene!==scene||state.airportGroup!==airportGroup){jc175ChangiTaxiClear();state.scene=scene;state.airportGroup=airportGroup;}
  const observed=jc175ObservedChangiGround(window.__jcGroundSnapshot,jetTraffic.live,jetTrafficLiveFresh(),Date.now());
- const moving=jc175Departure.items.some(v=>v.pose?.onGround)||observed.some(a=>Number(a.speedKt)>3)||jc175ArrivalReservations('WSSS').some(l=>!jc175ArrivalTaxiPose(l.gatePlan,(Date.now()-l.gateTaxiStart)/1000).done);
+ const moving=['taxi','takeoff'].includes(E.phase)||jc175Departure.items.some(v=>v.pose?.onGround)||observed.some(a=>Number(a.speedKt)>3)||jc175ArrivalReservations('WSSS').some(l=>!jc175ArrivalTaxiPose(l.gatePlan,(Date.now()-l.gateTaxiStart)/1000).done);
  if(moving){for(const v of state.items)v.model.visible=false;document.getElementById('jc175-changi-taxi-status')?.remove();return;}
  if(!state.routes.length&&Date.now()>state.next){
   state.next=Date.now()+5000;
@@ -14022,9 +14035,10 @@ function jc175ChangiTaxiTick(dt){
   }
  }
  for(const v of state.items){
+  if(v.finished){v.model.visible=false;continue;}
   const step=Math.min(.1,Math.max(0,Number(dt)||0))*5;
   const next=Math.max(0,Math.min(v.route.length,v.d+v.dir*step));
-  if(next===0||next===v.route.length){v.model.visible=false;v.d=v.dir>0?1:v.route.length-1;v.yaw=null;continue;}
+  if(next===0||next===v.route.length){v.finished=true;v.model.visible=false;continue;}
   v.d=next;
   const q=jc175TaxiRoutePoint(v.route,v.d),a=jc175TaxiRoutePoint(v.route,Math.max(0,v.d-.5)),b=jc175TaxiRoutePoint(v.route,Math.min(v.route.length,v.d+.5));
   const w=jc157CampusWorld(...q),f=jc157CampusWorld(...b),g=jc157CampusWorld(...a);
