@@ -1472,7 +1472,7 @@
   };
   function jc175RadarDepartures(){
     if(!['WSSS','SGALL','VTBS','WMKK','WIII','VHHH','RCTP','RJTT','RKSI','YSSY','YMML','YBBN','YPPH','NZAA','RPLL','VVTS','RJAA','RJBB','OMDB','OTHH','VIDP','VABB','EGLL','LFPG','EDDF','EHAM','LSZH','LIMC','LEBL','LTFM','KJFK','KLAX','KSFO','KSEA','CYVR','CYYZ','ZSPD','ZBAA','ZGGG','ZUTF','WADD','WARR','FAOR','FACT','NZCH','NZWN','LEMD','LEMG','LPPT','LPPR','LGAV','LGTS','WBSB','RPVM','VVDN','VVNB','WIMM','WMKP','VTSP','VYYY','VDTI','VDSA','ZBAD','RKPK','ZUCK','ZSHC','ZGSZ','ZSAM','RJGG','RJFF','VAAH','VOBL','VOMM','VCBI','VGHS','VOHS','VNKT','VOCI','VECC','VRMM','YPAD','YBCS','YPDN','YSWS','OERK'].includes(radarAirport)||jc172FollowGeo())return [];
-    try{return (frame.contentWindow?.__jc175SurfaceContacts?.()||[]).filter(p=>p.simulatedDeparture===true&&($('jcSimGroundToggle')?.checked||p.simulatedKind==='ARRIVAL')&&(radarAirport==='SGALL'?p.nearAirport==='WSSS':p.nearAirport===radarAirport)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
+    try{return (frame.contentWindow?.__jc175SurfaceContacts?.()||[]).filter(p=>p.simulatedDeparture===true&&($('jcSimGroundToggle')?.checked||p.simulatedKind==='ARRIVAL'||p.observedContinuation)&&(radarAirport==='SGALL'?p.nearAirport==='WSSS':p.nearAirport===radarAirport)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));}catch(_){return [];}
   }
   const radarFlights=()=>{
     // Clip against the *display* centre; previous code filtered around WSSS
@@ -1486,8 +1486,8 @@
     const simulated=scene.concat(training);
     const normalize=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     const known=new Set(observed.map(p=>normalize(planeFlightNo(p))));
-    const arrivals=new Set(simulated.filter(p=>p.simulatedKind==='ARRIVAL').map(p=>String(p.id||p.hex).toLowerCase()));
-    const all=observed.filter(p=>!arrivals.has(String(p.hex||p.id||'').toLowerCase())).concat(simulated.filter(p=>p.simulatedKind!=='DEPARTURE'||!known.has(normalize(planeFlightNo({...p,simulatedDeparture:false})))))
+    const arrivals=new Set(simulated.filter(p=>p.simulatedKind==='ARRIVAL'||p.observedContinuation).map(p=>String(p.id||p.hex).toLowerCase()));
+    const all=observed.filter(p=>!arrivals.has(String(p.hex||p.id||'').toLowerCase())).concat(simulated.filter(p=>p.observedContinuation||p.simulatedKind!=='DEPARTURE'||!known.has(normalize(planeFlightNo({...p,simulatedDeparture:false})))))
       .filter(p=>{
         const rel=radKm(p.lat,p.lon,centre.lat,centre.lon);
         return Math.hypot(rel.north,rel.east)<=radarScale+0.05;
