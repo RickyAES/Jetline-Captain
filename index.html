@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v175 · Realistic Takeoff v7</title>
+  <title>Jetline Captain v175 · Active Queue v8</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -2142,11 +2142,11 @@ function drawAircraftTrail(ctx,p,g,now){
   frame.addEventListener('load',()=>{try{frame.contentWindow?.__jc175SetRadarTraining?.(radarTraining.checked)}catch(_){}});
   $('jc175RadarTrainingLabel').textContent=radarTraining.checked?'RADAR SIM: ON':'RADAR SIM: OFF';
   const simToggle=$('jcSimGroundToggle');
-  try{simToggle.checked=localStorage.getItem('jc175-sim-aircraft')!=='off'}catch(_){}
+  try{simToggle.checked=localStorage.getItem('jc175-v8-sim-aircraft')!=='off'}catch(_){}
   function jc175ReflectSimTraffic(on){
     simToggle.checked=!!on;
     $('jc175SimLabel').textContent=on?'SIM AIRCRAFT: ON':'SIM AIRCRAFT: OFF';
-    try{localStorage.setItem('jc175-sim-aircraft',on?'on':'off')}catch(_){}
+    try{localStorage.setItem('jc175-v8-sim-aircraft',on?'on':'off')}catch(_){}
     if(!on)radarSelected=null;
     if(radarOpenState)renderRadar();
   }
