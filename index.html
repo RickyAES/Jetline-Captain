@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v175 · Visible Queue v4</title>
+  <title>Jetline Captain v175 · Ground Link v5</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -3161,7 +3161,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     jc143Observe(d);
     if(!gameLoaded||!d?.aircraft||!current)return;
     const native=flightApi();
-    native?.setAirportTraffic?.({airport:current.code,reference:[current.lat,current.lon],
+    return native?.setAirportTraffic?.({airport:current.code,reference:[current.lat,current.lon],
       asOf:d.asOf||d.fetchedAt,selectedRunway:current.runway,
       runways:runwayRecordsForGame(current).map(r=>({id:r.id,a:r.a,b:r.b,source:r.source||'airport directory'})),
       runwayEnds:runwayForGame(current),aircraft:d.aircraft.filter(a=>!a.simulated&&!a.predicted&&!a.radarOnly&&!a.simulatedDeparture&&!a.localLanding).map(a=>({...a,seenPos:a.seenPos??a.ageSec,verticalRate:a.verticalRate??a.verticalRateFpm}))});
@@ -3178,7 +3178,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     try{
       // Reuse the radar modal's fresh dataset if its airport matches the game.
       if(radarData?.airport?.icao===current.code&&stamp-radarLastFetchMs<20000){
-        taxiRadarLive=radarData;deliverAirportRadar(radarData,current);return;
+        taxiRadarLive=radarData;if(deliverAirportRadar(radarData,current))return;
       }
       const url='/api/radar?'+new URLSearchParams({airport:current.code,lat:String(current.lat),
         lon:String(current.lon),name:current.name});
