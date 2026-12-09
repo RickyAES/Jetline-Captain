@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v176 · Local Runway v14</title>
+  <title>Jetline Captain v178 · Automatic Departure & Radar</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -307,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v176</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v178</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -1072,6 +1072,15 @@
   // Never generate mock aircraft when the feed is empty or unavailable.
   let airports={}, radarAirport='SGALL', radarOpenState=false, radarManualAirport=false;
   let radarData=null, radarSelected=null, radarBusy=false, radarPoll=null, radarRequestId=0, radarAnim=0, radarLastFetchMs=0, radarLastFailMs=0;
+  // One in-flight request per airport shared by the map and the 3D scene.
+  let jc178LastRequestMs=0;
+  const jc178RadarRequests=new Map();
+  function jc178FetchRadar(params){
+    const key=params.toString(),old=jc178RadarRequests.get(key);if(old)return old.then(r=>r.clone());
+    const request=fetch('/api/radar?'+key,{cache:'no-store'});jc178RadarRequests.set(key,request);
+    request.finally(()=>{if(jc178RadarRequests.get(key)===request)jc178RadarRequests.delete(key);}).catch(()=>{});
+    return request.then(r=>r.clone());
+  }
   let radarScale=200;
   const radarZoomSteps=[.5,1,2,3,5,10,15,25,50,75,100,150,200], radarTrails=new Map();
   // Verified points are stored in radarTrails. The following animated trail is
@@ -1771,7 +1780,8 @@ function animatedPlane(p){
   if(!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))return p;
   const now=Date.now();
   // Avoid long dead-reckoning flyovers when a provider report is stale.
-  const elapsed=Math.min(p.groundAtAirport?3:8,Math.max(0,(now-radarLastFetchMs)/1000));
+  const report=Date.parse(radarData?.asOf||radarData?.fetchedAt||'');
+  const elapsed=Math.min(p.groundAtAirport?3:8,Math.max(0,(now-(Number.isFinite(report)?report:radarLastFetchMs))/1000));
   const speed=Number(p.speedKt),heading=Number(p.heading);
   const hasMovement=Number.isFinite(speed)&&speed>0.5&&Number.isFinite(heading);
   // Actual knot-derived movement; no artificial time acceleration or slowdown.
@@ -1785,7 +1795,7 @@ function animatedPlane(p){
   }else{
     // Catch up smoothly when a fresh ground station report adjusts the position.
     const dt=Math.min(700,Math.max(0,now-state.lastMs));
-    const ease=1-Math.exp(-dt/1800);
+    const ease=1-Math.exp(-dt/650);
     const offset=radKm(projected.lat,projected.lon,state.lat,state.lon);
     const discrepancy=Math.hypot(offset.north,offset.east);
     if(discrepancy>20){ // An inconsistent report must not draw a huge false trail.
@@ -1909,7 +1919,7 @@ function drawAircraftTrail(ctx,p,g,now){
   }
   function radarFrame(now){
     if(!radarOpenState)return;
-    if(document.visibilityState==='visible' && now-radarLastPaint>180){
+    if(document.visibilityState==='visible' && now-radarLastPaint>33){
       radarLastPaint=now;
       drawRadar();
     }
@@ -1938,11 +1948,10 @@ function drawAircraftTrail(ctx,p,g,now){
     cancelAnimationFrame(radarAnim);
     radarLastPaint=0;
     radarAnim=requestAnimationFrame(radarFrame);
-    // Check every second. Fresh provider snapshots are requested at most every
-    // three seconds, while the canvas continuously interpolates each frame.
+    // Request every second, without overlapping reads; interpolate at up to 30 fps.
     clearInterval(radarPoll);radarPoll=setInterval(()=>{
       if(document.visibilityState==='visible'&&radarOpenState&&!radarBusy&&
-        Date.now()-radarLastFetchMs>=3000&&Date.now()-radarLastFailMs>=9000)loadRadar();
+        Date.now()-jc178LastRequestMs>=950&&Date.now()-radarLastFailMs>=9000)loadRadar();
     },1000);
   }
   function closeRadar(){
@@ -2169,15 +2178,15 @@ function drawAircraftTrail(ctx,p,g,now){
   document.addEventListener('visibilitychange',()=>{if(radarOpenState&&document.visibilityState==='visible')loadRadar();});
   async function loadRadar(){
     if(!radarOpenState||radarBusy||!airports[radarAirport])return;
-    radarBusy=true;
+    radarBusy=true;jc178LastRequestMs=Date.now();
     const requested=radarAirport,id=++radarRequestId,follow=jc172FollowGeo(),queryCode=follow?'ENRT':requested;
     $('radarRefresh').disabled=true;
-    radarStatus(`Requesting real ADS-B positions around ${follow?follow.name:airports[requested].name}…`);
+    if(!radarData)radarStatus(`Requesting real ADS-B positions around ${follow?follow.name:airports[requested].name}…`);
     try{
       const airport=follow||airports[requested];
       const params=new URLSearchParams({airport:queryCode});
       params.set('lat',String(airport.lat));params.set('lon',String(airport.lon));params.set('name',String(airport.name));
-      const response=await fetch(`/api/radar?${params.toString()}`,{cache:'no-store'});
+      const response=await jc178FetchRadar(params);
       let d=null;try{d=await response.json()}catch{}
       if(!response.ok)throw new Error(d?.error||`Server returned ${response.status}`);
       if(!Array.isArray(d?.aircraft)||d?.airport?.icao!==queryCode)throw new Error('Unexpected radar data');
@@ -2190,7 +2199,7 @@ function drawAircraftTrail(ctx,p,g,now){
       const when=Number.isFinite(stamp)?new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'unknown time';
       const groundReports=requested==='WSSS'?d.aircraft.filter(p=>p.groundAtChangi).length:0;
       const stoppedReports=requested==='WSSS'?d.aircraft.filter(p=>p.stopped).length:0;
-      radarStatus(`LIVE ADS-B · ${d.aircraft.length} aircraft within ${d.radiusKm||100} km · ${requested==='WSSS'?groundReports+' Changi ground reports ('+stoppedReports+' stopped) · ':''}Viewing ${radarScale} km · Feed ${when} · Animated every second · ADS-B fetch ~3 s`);
+      radarStatus(`LIVE ADS-B · ${d.aircraft.length} aircraft within ${d.radiusKm||100} km · ${requested==='WSSS'?groundReports+' Changi ground reports ('+stoppedReports+' stopped) · ':''}Viewing ${radarScale} km · Feed ${when} · Smooth display · ADS-B request ~1 s (provider dependent)`);
       const liveKeys=new Set();
       for(const p of d.aircraft){
         const key=p.hex||p.callsign;if(!key)continue;liveKeys.add(key);
@@ -3173,16 +3182,19 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     const stamp=Date.now();
     // A pilot's current airport needs runway data even if RADAR is never opened.
     ensureAirportRunways(current.code);
-    if(current.code===taxiRadarFlightAirport&&stamp-taxiRadarLastMs<Math.max(20000,taxiRadarBackoffMs))return;
+    if(current.code===taxiRadarFlightAirport&&stamp-taxiRadarLastMs<Math.max(950,taxiRadarBackoffMs))return;
     taxiRadarFetching=true;taxiRadarFlightAirport=current.code;taxiRadarLastMs=stamp;
     try{
       // Reuse the radar modal's fresh dataset if its airport matches the game.
-      if(radarData?.airport?.icao===current.code&&stamp-radarLastFetchMs<20000){
-        taxiRadarLive=radarData;if(deliverAirportRadar(radarData,current))return;
+      if(radarOpenState&&radarAirport===current.code&&!jc172FollowGeo()){
+        if(radarBusy)return;
+        if(radarData?.airport?.icao===current.code&&stamp-radarLastFetchMs<1100){taxiRadarLive=radarData;deliverAirportRadar(radarData,current);return;}
+        // The open radar owns fetching this airport; the scene receives its result.
+        return;
       }
-      const url='/api/radar?'+new URLSearchParams({airport:current.code,lat:String(current.lat),
+      const params=new URLSearchParams({airport:current.code,lat:String(current.lat),
         lon:String(current.lon),name:current.name});
-      const resp=await fetch(url,{cache:'no-store'}),d=await resp.json();
+      const resp=await jc178FetchRadar(params),d=await resp.json();
       if(!resp.ok||!Array.isArray(d?.aircraft)||d?.airport?.icao!==current.code)
         throw new Error(d?.error||'ADS-B positions unavailable');
       if(taxiFlightAirport()?.code!==current.code)return; // Ignore stale airport response.
@@ -3203,8 +3215,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       // Never invent live contacts; game clearly labels its separate SIM fallback.
     }finally{taxiRadarFetching=false;}
   }
-  // Synchronize the airport/game cache on a one-second tick. Network reads
-  // occur ~every 3 s, with exponential backoff if the ADS-B provider fails.
+  // One-second game traffic requests; retain exponential provider-error backoff.
   setInterval(syncTaxiRadar,1000);
    // ATC diversion: hand the active alternate to the open world radar as well.
    // Uses the game flight's single authoritative destination; does not fake ADS-B.

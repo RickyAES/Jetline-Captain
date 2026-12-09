@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="game-layout" content="design=390x844;min=320x480;critical=390x600">
-<title>Jetline Captain v176 · Local Runway v14</title>
+<title>Jetline Captain v178 · Automatic Departure & Radar</title>
 <!-- JC mobile readability: auto MAX original proportional cockpit; no duplicate HUD or stretched view. -->
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <style>
@@ -10989,6 +10989,25 @@ function jc175DirectedPlan(network,point,heading,choices,strictHeading=false){
  }
  return choicesOut.sort((a,b)=>a.cost-b.cost)[0]?.plan||null;
 }
+// v178: local runway entrance capture, including aircraft already at the threshold.
+function jc178ThresholdPlan(airport,network,point,heading,choices,speedKt){
+ const plans=[];
+ for(const choice of choices){
+  const r=choice.r,A=r.world?(choice.reverse?r.world[1]:r.world[0]):jc175VtbsPoint(choice.reverse?r.b:r.a),B=r.world?(choice.reverse?r.world[0]:r.world[1]):jc175VtbsPoint(choice.reverse?r.a:r.b);
+  if(!A||!B)continue;
+  const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<350)continue;
+  const fx=(B[0]-A[0])/L,fz=(B[1]-A[1])/L,yaw=Math.atan2(-fx,-fz),dx=point[0]-A[0],dz=point[1]-A[1],along=dx*fx+dz*fz,cross=Math.abs(dx*fz-dz*fx);
+  if(along<0||along>Math.min(350,L*.18)||cross>80)continue;
+  const turn=Math.abs(jc175GroundWrap(yaw-heading));if(turn>Math.PI*.67)continue;
+  const center=[A[0]+fx*along,A[1]+fz*along],origin=[center[0]+fx*30,center[1]+fz*30];
+  const lineup=jc175GatePath([point,center,origin]);if(!lineup)continue;
+  // Do not route across grass: every off-strip point must match a mapped taxiway.
+  let paved=true;for(let d=0;d<=lineup.length;d+=2){const q=jc175TaxiRoutePoint(lineup,d),x=q[0]-A[0],z=q[1]-A[1];if(Math.abs(x*fz-z*fx)>18&&!jc175GroundMatch(network,q,undefined,7)){paved=false;break;}}
+  if(!paved||Math.abs(jc175GroundWrap(jc175TaxiRouteYaw(lineup,0)-heading))>Math.PI*.7)continue;
+  plans.push({entryOnly:true,gate:'',terminal:'',runway:choice.name,base:r.world?r.id.split('/')[0]:r.id,park:point,lead:point,hold:point,parkYaw:heading,lineup,origin,yaw,length:L-along-30,runwayLength:L,runwayMeters:r.world?(r.meters||L/.6):jetTrafficGeoDistance(r.a,r.b),runwayOffset:along+30,initialSpeedKt:10,score:cross+turn*12});
+ }
+ return plans.sort((a,b)=>a.score-b.score)[0]||null;
+}
 function jc175DirectedItems(){
  return [...jc175DirectedGround.items.values()].filter(v=>!v.pose?.done);
 }
@@ -11102,7 +11121,7 @@ function jc175OwnedTick(dt){
  // radar polling, and map redraw frequency.
  for(const o of jc175OwnedItems()){
   const wall=Math.max(0,(clock-o.ownerClock)/1000);o.ownerClock=clock;
-  const step=Math.min(.25,Math.max(0,Number(dt)||0,wall));
+  const step=Math.min(.25,wall); // v177: real-time local animation; no accelerated game clock
   o.elapsed+=step;
   o.pose=o.motion?jc175OwnedObservedPose(o,o.elapsed):jc175DeparturePose(o.plan,o.elapsed,true);
   if(o.pose.localRunwayStart&&!o.runwayStarted){o.runwayStarted=true;o.model.userData.jc175RunwayStart='LOCAL THRESHOLD · RADAR IGNORED';}
@@ -11127,11 +11146,11 @@ function jc175DirectedTick(dt){
  const now=Date.now(),departure=jc175DepartureScene();
  // Only the visual departure scene is routed. Raw ADS-B remains a separate
  // observed source. Known arrivals retain their taxi-in/gate logic.
- if(network&&departure&&jetTrafficLiveFresh()&&state.items.size<6&&now-state.last>1000){
+ if(network&&departure&&jetTrafficLiveFresh()&&state.items.size<6&&now-state.last>=1000){
   state.last=now;
   const candidates=jetTraffic.live.filter(a=>a.onGround&&Number(a.speedKt)>=0&&a.speedKt<35&&!a.simulated&&!a.radarOnly&&!a.simulatedDeparture&&!jc175ManagedId(a.id)&&!jc175OwnedSuppressed(a.id)).sort((a,b)=>(a.km||0)-(b.km||0));
   for(const a of candidates.slice(0,16)){
-   const t=jetTraffic.stableTracks.get(a.id);if(!t||t.localLanding||t.localDeparture||now-(t.lastDescentFix||0)<300000||now-(t.directedEndedAt||0)<180000||now-(t.directedTriedAt||0)<30000)continue;
+   const t=jetTraffic.stableTracks.get(a.id);if(!t||t.localLanding||t.localDeparture||now-(t.lastDescentFix||0)<300000||now-(t.directedEndedAt||0)<180000||now-(t.directedTriedAt||0)<1000)continue;
    t.directedTriedAt=now;
    if(now-jetTraffic.liveAt+Math.max(0,Number(a.seenPos)||0)*1000>45000)continue;
    const projected=airport==='WSSS'?(()=>{const p=jetWSSSAlongCross(a.lat,a.lon),q=jc157CampusWorld(p.cross*jetWSSSScale.across,-p.along*jetWSSSScale.along);return {x:q[0],z:q[1]};})():jetTrafficWorldMapPoint(a.lat,a.lon);
@@ -11140,18 +11159,20 @@ function jc175DirectedTick(dt){
    const ahead=airport==='WSSS'?(()=>{const p=jetWSSSAlongCross(lat,lon),q=jc157CampusWorld(p.cross*jetWSSSScale.across,-p.along*jetWSSSScale.along);return {x:q[0],z:q[1]};})():jetTrafficWorldMapPoint(lat,lon);
    if(!ahead)continue;
    const old=jetTraffic.liveModels.get(a.id),path=t.groundPath;
-   const point=path?.p||[projected.x,projected.z];let heading=path?.yaw??old?.yaw??Math.atan2(-(ahead.x-projected.x),-(ahead.z-projected.z));
+   const point=old?.group?.visible&&Number.isFinite(old.x)&&Number.isFinite(old.z)?[old.x,old.z]:path?.p||[projected.x,projected.z];let heading=old?.yaw??path?.yaw??Math.atan2(-(ahead.x-projected.x),-(ahead.z-projected.z));
    if(a.speedKt<3&&jc175TaxiStandNearby(airport,point))continue;
-   // Do not restart an aircraft already on the runway.
-   const runway=jc175ObservedDepartureMatch(a);if(runway&&Math.abs(runway.cross)<18&&runway.along>=0&&runway.along<=runway.lengthMeters)continue;
    const preferred=existing.find(i=>!i.pose?.done)?.plan||jc175DirectedItems()[0]?.plan;
-   const choices=jc175DirectedChoice(airport,preferred),match=jc175GroundMatch(network,point,heading,a.speedKt<3?10:30);if(!match)continue;
-   if(a.speedKt<3)heading=jc175RunwayFacing(network,match,choices[0]);else heading=jc175GroundTangentYaw(match,heading);
-   const plan=jc175DirectedPlan(network,point,heading,choices,a.speedKt>=3);
+   const choices=jc175DirectedChoice(airport,preferred),match=jc175GroundMatch(network,point,heading,a.speedKt<3?10:30);
+   // Capture threshold geometry before requiring a complete taxi graph route.
+   let plan=jc178ThresholdPlan(airport,network,point,heading,choices,a.speedKt);
+   if(!plan&&match){
+    if(a.speedKt<3)heading=jc175RunwayFacing(network,match,choices[0]);else heading=jc175GroundTangentYaw(match,heading);
+    plan=jc175DirectedPlan(network,point,heading,choices,a.speedKt>=3);
+   }
    if(!plan)continue;
-   const start=jc175DeparturePose(plan,3,false);
+   const elapsed=plan.entryOnly?0:3,start=jc175DeparturePose(plan,elapsed,false);
    if(jc175ManagedQueue(existing).some(o=>o.pose?.onGround&&Math.hypot(o.pose.x-start.x,o.pose.z-start.z)<42))continue;
-   const item={a:{...a},plan,elapsed:3,cleared:false,queueOrder:++state.serial,queueSpan:jc162Dimensions(a).length*JC175_WORLD_AIRCRAFT_SCALE,pose:start};
+   const item={a:{...a},plan,elapsed,cleared:false,queueOrder:++state.serial,queueSpan:jc162Dimensions(a).length*JC175_WORLD_AIRCRAFT_SCALE,pose:start};
    jc175ClaimTaxiMesh(item,scene);jc175OwnedRender(item,0);
    state.items.set(String(a.id),item);t.directedDeparture=item;delete t.groundPath;break;
   }
@@ -12576,6 +12597,7 @@ function jc175SurfaceContacts(){
   result.push({id:a.id,hex:a.id,callsign:a.callsign||a.name||a.id,type:a.type,airlineIata:a.airlineIata,lat:geo[0],lon:geo[1],x:p.x,z:p.z,yaw:p.yaw||0,altFt:onGround?0:Math.round(Math.max(0,p.y||0)*3.28084),heading:jetTrafficGeoBearing(geo,ahead),speedKt:Math.round(p.speedKt||0),onGround,groundAtAirport:onGround,groundAtChangi:onGround&&airport==='WSSS',nearAirport:airport,nearAirportName:airport,trafficPhase:onGround?'GROUND':kind==='ARRIVAL'?'DESCENDING':'CLIMBING',taxiing:onGround&&p.speedKt>3,stopped:onGround&&!(p.speedKt>3),groundState:p.stage,simulatedDeparture:true,simulatedKind:kind,observedContinuation:!!p.localDeparture,simulationSource:'GAME SIMULATION · NOT ADS-B',gate,terminal,runway,gear:p.gear??1,km:jetTrafficGeoDistance(ref,geo)/1000,route:route?.points?.map(q=>inverse(...q))||null});
  }
  for(const i of (airport==='WSSS'?jc175Departure.items:jc175Vtbs.items))offer(i.a,i.pose,'DEPARTURE',i.plan.gate,i.plan.terminal,i.plan.runway,i.pose?.stage==='SIM LINE UP'?i.plan.lineup:i.plan.taxi);
+ for(const i of jc175OwnedItems())offer(i.a,{...i.pose,localDeparture:!!i.observed},'DEPARTURE',i.plan.gate,i.plan.terminal,i.plan.runway,i.pose?.stage==='SIM LINE UP'?i.plan.lineup:null);
  for(const t of jetTraffic.stableTracks.values()){
   const dep=jc175DirectedPose({id:t.id})||jc175ObservedDeparturePose(t,now);if(dep)offer({...t.lastRadarAircraft,id:t.id,callsign:t.callsign},dep,'DEPARTURE','','',dep.runway);
   const l=t.localLanding;if(l?.airport!==airport)continue;
@@ -14102,8 +14124,8 @@ function jc175TakeoffFlight(t,speed,scale=1){
  const scale=Math.max(.05,L/Math.max(1,Number(plan.runwayMeters)||L/.50));
  const k=.514444*scale,start=Math.max(0,Number(plan.initialSpeedKt??10)),vr=Math.max(140,start),vlo=vr+8;
  const desired=2*L/3-offset;
- // v176: 140kt at the rotation point, approximately 2/3 of the strip.
- // Local AI scenery is time-compressed, not real aircraft performance.
+ // v177: 140 kt at rotation, approximately 2/3 of the strip.
+ // Integrate actual mapped distance without a cinematic time cap.
  const rollDist=Math.max(Math.min(remaining*.10,18),Math.min(remaining*.78,desired));
  // Normalized acceleration starts at 25% and smoothly approaches maximum.
  // F and its integral I share one analytic curve, so indicated speed and
@@ -14111,9 +14133,9 @@ function jc175TakeoffFlight(t,speed,scale=1){
  const F=x=>(x-.15*(1-Math.pow(1-x,5)))/.85;
  const I=x=>(.5*x*x-.15*x+.025*(1-Math.pow(1-x,6)))/.85;
  const physicalT=rollDist/(k*(start+(vr-start)*I(1)));
- const T=Math.max(1.2,Math.min(physicalT,14.8));
+ const T=Math.max(1.2,physicalT);
  const localK=rollDist/(T*(start+(vr-start)*I(1)));
- const rotate=Math.max(.12,Math.min(2.6,(remaining*.97-rollDist)/(localK*(vr+vlo)/2)));
+ const rotate=Math.max(.12,Math.min(4.5,(remaining*.97-rollDist)/(localK*(vr+vlo)/2)));
  const rotateDist=localK*(vr+vlo)/2*rotate,D=rollDist+rotateDist;
  const g=Math.min(1,u/Math.max(.001,T)),r=Math.max(0,Math.min(rotate,u-T)),air=Math.max(0,u-T-rotate);
  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -14129,22 +14151,29 @@ function jc175TakeoffFlight(t,speed,scale=1){
   pitch=11*ease(r/Math.max(.001,rotate));gear=1;thrust=1;detent='TOGA';
  }else{
   // After lift, accelerate and establish a climb at a continuous gradient.
-  const acc=1.2,ar=Math.min(air,20),blend=5,qv=Math.min(air,blend);
+  const acc=.7,ar=Math.min(air,30),blend=5,qv=Math.min(air,blend);
   // Fade from compressed runway speed into normal world-scale climb continuously.
   const extra=(localK-k)*vlo*(qv-qv*qv/(2*blend));
-  const dist=k*(vlo*air+.5*acc*ar*ar+acc*20*Math.max(0,air-20))+extra;
-  const ramp=2.2,q=Math.min(air,ramp),vz=k*vlo*Math.tan(10*Math.PI/180);
+  const dist=k*(vlo*air+.5*acc*ar*ar+acc*30*Math.max(0,air-30))+extra;
+  const ramp=5,q=Math.min(air,ramp),vz=k*vlo*Math.tan(7*Math.PI/180);
   height=vz*(.5*q*q/ramp+Math.max(0,air-ramp));
-  d=D+dist;speed=vlo+acc*ar;pitch=11+4*ease(air/2.2)-5*ease((air-8)/10);
-  gear=1-ease((air-3)/5);thrust=1-.32*ease((air-15)/6);detent=air<15?'TOGA':'CL';
+  d=D+dist;speed=vlo+acc*ar;pitch=11+2*ease(air/5)-3*ease((air-15)/15);
+  gear=1-ease((air-6)/8);thrust=1-.32*ease((air-25)/8);detent=air<25?'TOGA':'CL';
  }
  const onGround=u<=T+rotate,stage=u<T?'SIM TAKEOFF ROLL · '+detent:onGround?'SIM ROTATE · '+detent:gear>.01?'SIM INITIAL CLIMB · '+detent:'SIM CLIMB · GEAR UP · '+detent;
  return {x:plan.origin[0]-Math.sin(plan.yaw)*d,z:plan.origin[1]-Math.cos(plan.yaw)*d,y:(plan.groundY??.26)+height,yaw:plan.yaw,pitch,gear,onGround,stage,
   speedKt:speed,speedKmh:speed*1.852,thrust,thrustDetent:detent,takeoffPhysics:true,
   takeoffSeconds:u,rotationSeconds:T,liftoffSeconds:T+rotate,runwayProgress:(offset+d)/L,
-  sequenceComplete:air>=8,done:air>=30};
+  sequenceComplete:air>=14,done:air>=55};
 }
 function jc175DeparturePose(plan,seconds,clear=true){
+ if(plan.entryOnly){
+  const t=Math.max(0,seconds-1.2),lineTime=plan.lineup.length/5+1.2;
+  if(!clear||seconds<1.2)return {x:plan.hold[0],z:plan.hold[1],yaw:plan.parkYaw,y:.26,stage:'SIM HOLD SHORT',speedKt:0,gear:1,pitch:0,onGround:true,thrust:.09,done:false};
+  if(t<lineTime){const ramp=Math.min(2.4,lineTime),d=Math.min(plan.lineup.length,t<ramp?2.5*t*t/ramp:5*(t-ramp/2)),q=jc175TaxiRoutePoint(plan.lineup,d),angle=jc175TaxiRouteYaw(plan.lineup,d),f=Math.min(1,t/2.4);return {x:q[0],z:q[1],yaw:plan.parkYaw+jc175GroundWrap(angle-plan.parkYaw)*f*f*(3-2*f),y:.26,stage:'SIM LINE UP',speedKt:10*Math.min(1,t/ramp),gear:1,pitch:0,onGround:true,thrust:.22,done:false};}
+  const pose=jc175RunwayTakeoffV12(plan,t-lineTime);pose.localRunwayStart=true;return pose;
+ }
+
  const pushLength=Math.hypot(plan.lead[0]-plan.park[0],plan.lead[1]-plan.park[1]),pushTime=pushLength/2.1;
  const taxiTime=plan.taxi.length/6,turnTime=3;
  const lineTime=plan.lineup.length/5+1.2;
@@ -14171,7 +14200,7 @@ function jc175ForwardLineup(taxi,lineup,yaw){
  const end=jc175TaxiRouteYaw(taxi,taxi.length),start=jc175TaxiRouteYaw(lineup,0),finish=jc175TaxiRouteYaw(lineup,lineup.length),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
  return Math.abs(wrap(start-end))<Math.PI*.70&&Math.abs(wrap(finish-yaw))<.12;
 }
-function jc175QueueHoldAt(p){return Math.hypot(p.lead[0]-p.park[0],p.lead[1]-p.park[1])/2.1+3+p.taxi.length/6;}
+function jc175QueueHoldAt(p){if(p.entryOnly)return 0;return Math.hypot(p.lead[0]-p.park[0],p.lead[1]-p.park[1])/2.1+3+p.taxi.length/6;}
 function jc175QueueGap(item,other){
  // Aircraft footprints are in world-space; leave room for nose and tail.
  const size=x=>Math.max(18,Math.min(48,Number(x?.queueSpan)||28));
@@ -14179,9 +14208,9 @@ function jc175QueueGap(item,other){
 }
 function jc175QueueStep(item,items,dt,runwayFree,observed=[]){
  const now=typeof performance!=='undefined'?performance.now():Date.now(),wall=item.takeoffClock==null?0:(now-item.takeoffClock)/1000;item.takeoffClock=now;
- const delta=Math.max(0,Math.min(.1,Number(dt)||0)),hold=jc175QueueHoldAt(item.plan);
+ const delta=Math.max(0,Math.min(.25,wall>0?wall:Number(dt)||0)),hold=jc175QueueHoldAt(item.plan);
  const current=jc175DeparturePose(item.plan,item.elapsed,item.cleared);
- const flying=!!current.takeoffPhysics,step=flying?Math.min(.25,Math.max(delta,Math.min(.25,wall))):delta;
+ const flying=!!current.takeoffPhysics,step=flying?Math.max(0,Math.min(.25,wall)):delta;
  let next=item.elapsed+step,waiting=false;
  if(!item.cleared){
   if(item.elapsed>=hold-.000001){
@@ -22595,12 +22624,12 @@ for(const t of ['pointerdown','pointerup','click','touchstart','touchend'])root.
 window.addEventListener('resize',()=>sync(true));document.addEventListener('jc175-mcdu-layout',()=>sync(true));setInterval(sync,350);sync(true);
 })();
 </script>
-<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v176 · LOCAL RUNWAY v14</div><script>
+<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v178 · AUTO DEPARTURE / 1S RADAR</div><script>
   setInterval(function(){
    const el=document.getElementById('jc175-directed-build');
    const d=window.__jc175GroundRenderHealth?.();
    if(!el||!d)return;
-   el.textContent='v176 · LOCAL RUNWAY v14'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
+   el.textContent='v178 · AUTO DEPARTURE / 1S RADAR'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
    const q=window.__jc175QueueV8Health?.();if(q)el.textContent+=' · SIM QUEUE '+q.active+' · RWY '+q.runway+' · '+q.status+(q.error?' · ERR '+q.error:'');
    const owned=window.__jc175AutonomousStatus?.();if(owned)el.textContent+=' · AUTO '+owned.aircraft.length+' · COMPLETED '+owned.completed;
    el.title=d.lastError||'Observed ground contacts received by the game / rendered aircraft / camera-visible contacts. Off-screen models remain in the scene.';
