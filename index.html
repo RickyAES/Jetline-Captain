@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v178 · Automatic Departure & Radar</title>
+  <title>Jetline Captain v179 · Blue Departures & 50km Scene</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -307,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v178</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v179</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -1488,7 +1488,7 @@
     // even when the map was showing the entire Singapore island.
     const centre=radarDisplayCenter();
     const matching=jc172FollowGeo()?radarData?.airport?.icao==='ENRT':radarData?.airport?.icao===radarAirport;
-    const observed=(matching?radarData?.aircraft||[]:[]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(animatedPlane);
+    const observed=(matching?radarData?.aircraft||[]:[]).filter(p=>{if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return false;try{return !frame.contentWindow?.__jc179DepartureHidden?.(p.hex||p.id,radarAirport==='SGALL'?'WSSS':radarAirport)}catch(_){return true}}).map(animatedPlane);
     const scene=jc175RadarDepartures();
     let training=[];
     if(!jc172FollowGeo()&&$('jc175RadarTrainingToggle')?.checked){try{training=frame.contentWindow?.__jc175RadarTraining?.(radarAirport,observed,scene)||[]}catch(_){}}
@@ -1518,7 +1518,7 @@
     $('radarZoomLabel').textContent=closest+' km';
     $('radarViewRangeTitle').textContent=closest+' km';
     $('radarCanvas').setAttribute('aria-label',`Geographic airport radar, range ${closest} kilometres`);
-    if(radarData)radarStatus(`LIVE ADS-B · ${radarData.aircraft.length} reported within ${radarData.radiusKm||100} km of ${radarData.airport.name} · Viewing ${closest} km · Refresh every 60 s`);
+    if(radarData)radarStatus(`LIVE ADS-B · ${radarData.aircraft.length} reported within ${radarData.radiusKm||100} km of ${radarData.airport.name} · Viewing ${closest} km · Requests every 1 s (provider dependent)`);
     $('radarZoomIn').disabled=closest===radarZoomSteps[0];
     $('radarZoomOut').disabled=closest===radarZoomSteps[radarZoomSteps.length-1];
     renderRadar();
@@ -1827,6 +1827,7 @@ function saveAnimatedTrailPoint(p,now){
   while(trail.length>68 || (trail.length && now-trail[0].ms>125000))trail.shift();
 }
 function aircraftPaintColor(p){
+  if(p.departingBlue)return '#4b9dff';
   if(p.simulatedDeparture)return '#ffbd73';
   if(p.stopped)return '#ffac65';
   if(p.groundAtAirport||p.groundAtChangi)return '#ffdc65';
@@ -1842,7 +1843,7 @@ function drawMiniPlane(ctx,p,position,selected){
   ctx.translate(position.x,position.y);
   ctx.rotate(hdg*Math.PI/180);
   ctx.scale(scale,scale);
-  ctx.fillStyle=selected?'#fff3a2':aircraftPaintColor(p);
+  ctx.fillStyle=p.departingBlue?'#4b9dff':selected?'#fff3a2':aircraftPaintColor(p);
   ctx.strokeStyle='#051924';ctx.lineWidth=1.1;
   ctx.shadowBlur=selected?12:5;ctx.shadowColor=ctx.fillStyle;
   // Top-down twin-wing aircraft silhouette. The nose always points in track direction.
@@ -2405,7 +2406,7 @@ function drawRadar(){
     drawMiniPlane(ctx,p,q,selected);
     const desktopLanding=window.innerWidth>=700&&!p.onGround&&p.trafficPhase==='DESCENDING';
     if(p.radarOnly||(p.simulatedDeparture&&p.simulatedKind!=='PARKED')||desktopLanding||selected||(!p.simulatedDeparture&&(visiblePlanes.length<9||i<6))){
-      const txt=planeFlightNo(p).slice(0,13);
+      const txt=(p.departingBlue?String(p.callsign||p.hex||''):planeFlightNo(p)).slice(0,13);
       ctx.save();ctx.font=desktopLanding?'bold 12px system-ui':'bold 10px system-ui';
       ctx.textAlign=desktopLanding?'center':'left';
       const width=ctx.measureText(txt).width;
@@ -2414,9 +2415,9 @@ function drawRadar(){
       const left=desktopLanding?q.x-width/2:q.x+11;
       const bounds={left,right:left+width+3,top:labelY-13,bottom:labelY+4};
       const overlapping=labelBoxes.some(b=>bounds.left<b.right&&bounds.right>b.left&&bounds.top<b.bottom&&bounds.bottom>b.top);
-      if(selected||(!overlapping&&bounds.right<g.width-7&&bounds.left>7&&bounds.top>45)){
+      if(p.departingBlue||selected||(!overlapping&&bounds.right<g.width-7&&bounds.left>7&&bounds.top>45)){
         ctx.lineWidth=3;ctx.strokeStyle='#03111cd9';ctx.strokeText(txt,labelX,labelY);
-        ctx.fillStyle=p.simulatedDeparture?'#ffbd73':selected?'#ffe5a1':'#dbf7ff';ctx.fillText(txt,labelX,labelY);
+        ctx.fillStyle=p.departingBlue?'#4b9dff':p.simulatedDeparture?'#ffbd73':selected?'#ffe5a1':'#dbf7ff';ctx.fillText(txt,labelX,labelY);
         labelBoxes.push(bounds);
       }
       ctx.restore();
@@ -2918,7 +2919,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=175'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=179'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
@@ -3176,13 +3177,14 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       runwayEnds:runwayForGame(current),aircraft:d.aircraft.filter(a=>!a.simulated&&!a.predicted&&!a.radarOnly&&!a.simulatedDeparture&&!a.localLanding).map(a=>({...a,seenPos:a.seenPos??a.ageSec,verticalRate:a.verticalRate??a.verticalRateFpm}))});
   }
   window.__jc175SharedRadarActive=()=>!!(gameLoaded&&taxiFlightAirport());
-  async function syncTaxiRadar(){
+  window.__jc179RefreshAirportRadar=()=>radarOpenState&&radarAirport===taxiFlightAirport()?.code&&!jc172FollowGeo()?loadRadar():syncTaxiRadar(true);
+  async function syncTaxiRadar(force=false){
     const current=taxiFlightAirport();
     if(!current||taxiRadarFetching||document.visibilityState==='hidden')return;
     const stamp=Date.now();
     // A pilot's current airport needs runway data even if RADAR is never opened.
     ensureAirportRunways(current.code);
-    if(current.code===taxiRadarFlightAirport&&stamp-taxiRadarLastMs<Math.max(950,taxiRadarBackoffMs))return;
+    if(!force&&current.code===taxiRadarFlightAirport&&stamp-taxiRadarLastMs<Math.max(950,taxiRadarBackoffMs))return;
     taxiRadarFetching=true;taxiRadarFlightAirport=current.code;taxiRadarLastMs=stamp;
     try{
       // Reuse the radar modal's fresh dataset if its airport matches the game.
