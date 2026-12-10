@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v182 · Live Station Lighting</title>
+  <title>Jetline Captain v183 · ATC Racetrack Holding</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -307,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v182</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v183</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -455,7 +455,7 @@
         <button data-entry="direct" type="button">DIRECT ENTRY</button><button data-entry="parallel" type="button">PARALLEL ENTRY</button><button data-entry="teardrop" type="button">TEARDROP ENTRY</button>
       </div>
       <div id="holdHeadingControls" class="holdBtns" hidden>
-        <button id="holdHdgMode" type="button">FCU HDG MODE</button><button id="holdSetHdg" type="button">SET ATC HDG</button><button id="holdMinus" type="button">HDG −10°</button><button id="holdPlus" type="button">HDG +10°</button>
+        <button id="holdHdgMode" type="button">FCU HDG MODE</button><button id="holdSetHdg" type="button">SET ATC HDG / FOLLOW HOLD</button><button id="holdMinus" type="button">HDG −10°</button><button id="holdPlus" type="button">HDG +10°</button>
       </div>
       <div id="holdFeedback" role="status" aria-live="polite"></div>
     </div>
@@ -2693,13 +2693,14 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     let text='';
     if(h.stage==='clearance')text='Unexpected ATC instruction. Acknowledge the clearance while continuing to fly.';
     else if(h.stage==='entry')text='Choose the entry appropriate to your present approach heading. The airplane is still flying.';
+    else if(h.stage==='vector-in')text=`VECTOR ENTRY: Establish inbound course ${padHdg(h.inbound)} first. Select SET ATC HDG and engage AP, or fly manually.`;
     else if(h.stage==='turn-out')text=`MANEUVER: Turn ${(h.entryTurn||h.turn).toUpperCase()} to ${padHdg(h.outboundTarget)} using your FCU or joystick. Maintain assigned altitude and safe speed.`;
-    else if(h.stage==='outbound')text='Maintain outbound heading for the simulated leg. ATC will instruct when to turn inbound.';
+    else if(h.stage==='outbound')text='Follow the outbound leg shown on the map. ATC will instruct when reaching the next turn.';
     else if(h.stage==='turn-in')text=`MANEUVER: Turn ${h.turn.toUpperCase()} to inbound ${padHdg(h.inbound)} using FCU HDG mode or manual controls.`;
-    else if(h.stage==='established')text='HOLD ESTABLISHED. Maintain heading, altitude and speed. Await further clearance.';
+    else if(h.stage==='established')text='Follow the inbound track back to the holding fix. Maintain altitude and speed.';
     else if(h.stage==='released')text='ATC has cleared you to leave the hold. Restore NAV mode or resume your flight plan.';
     text+=' · CIRCUITS '+h.laps+'/'+h.requiredLaps+'.';
-    if(h.stage==='outbound'||h.stage==='established')text+=' LEG '+Math.min(60,Math.floor(h.steady))+'/60 SEC.';
+    if(h.stage==='outbound'||h.stage==='established')text+=' · TRACK THE DISPLAYED LEG.';
     $('holdInstruction').textContent=text+(h.stage!=='released'?' MISSION CLOCK PAUSED; WAYPOINT MISSES SUSPENDED while holding.':' Mission countdown and waypoint checks resumed.');
   }
   function renderHold(r){
@@ -2715,13 +2716,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     $('holdMissionClock').style.color=h.stage==='released'?'#83f2c2':'#8feaff';
     $('holdMissionRemaining').textContent=String(Math.floor(missionLeft/60)).padStart(2,'0')+':'+String(missionLeft%60).padStart(2,'0')+' LEFT';
     $('holdCurrent').textContent=r?padHdg(r.heading):'---';
-    const target=['turn-out','outbound'].includes(h.stage)?h.outboundTarget:['turn-in','established'].includes(h.stage)?h.inbound:null;
+    const target=['turn-out','outbound'].includes(h.stage)?h.outboundTarget:['vector-in','turn-in','established'].includes(h.stage)?h.inbound:null;
     $('holdTarget').textContent=target==null?'---':padHdg(target);
     $('holdAlt').textContent=`ALT ${r?Math.round(r.alt):'---'} / ${h.alt} FT`;
     $('holdSpeed').textContent=`SPD ${r?Math.round(r.kt):'---'} / ≤${h.maxKt} KT`;
     $('holdAckControls').hidden=h.stage!=='clearance';
     $('holdEntryControls').hidden=h.stage!=='entry';
-    $('holdHeadingControls').hidden=!['turn-out','outbound','turn-in','established'].includes(h.stage);
+    $('holdHeadingControls').hidden=!['vector-in','turn-out','outbound','turn-in','established'].includes(h.stage);
     holdInstructions();
   }
   function issueHold(r){
@@ -2761,22 +2762,22 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     const h=atcHold;
     h.answered=true;h.wrong=type!==h.entry;
     h.points=h.wrong?0:25;
-    if(type==='teardrop')h.outboundTarget=angle(h.outbound+(h.turn==='left'?30:-30));
-    else h.outboundTarget=h.outbound;
-    const correct= h.wrong?`ATC correction: expected ${h.entry.toUpperCase()} entry for this simplified scenario. `:`Correct ${type.toUpperCase()} entry. `;
-    const current=safeRouteInfo()?.heading??h.headingAtClearance;
-    const entryDelta=delta(h.outboundTarget,current);
-    h.entryTurn=Math.abs(entryDelta)===180||entryDelta===0?h.turn:entryDelta<0?'left':'right';
-    $('holdFeedback').textContent=correct+`Turn ${h.entryTurn} to ${padHdg(h.outboundTarget)} to enter the hold.`;
+    // Entry selection is a quiz; the actual game clearance is a radar vector,
+    // not a published instrument entry. Establish inbound before creating a fix.
+    h.outboundTarget=h.outbound;h.entryTurn=null;
+    const correct=h.wrong?`Expected ${h.entry.toUpperCase()} in this simplified quiz. `:`${type.toUpperCase()} selected. `;
+    $('holdFeedback').textContent=correct+`ATC vector: establish inbound ${padHdg(h.inbound)} before commencing the racetrack.`;
     $('holdFeedback').style.color=h.wrong?'#ffd48a':'#72e7b4';
-    setHoldStage('turn-out',h.lastT);
+    setHoldStage('vector-in',h.lastT);
     const r=safeRouteInfo();renderHold(r);updateHoldHud(r);
-    speech(`Jetline, turn ${h.entryTurn} heading ${padHdg(h.outboundTarget)} to enter the hold.`);
+    speech(`Jetline, establish inbound course ${h.inbound}. Then commence ${h.turn} hand holding.`);
   }
+
   function fcuHeadingMode(){
     const game=frame.contentWindow?.__game;
     const info=gameInfo();
     if(!game||info?.st!=='play')return;
+    frame.contentWindow?.__jc183HoldAssist?.(false);
     if(info.autoflight?.fcu?.lmode!=='hdg')game.fcuTap?.('hdg');
     $('holdFeedback').textContent='FCU heading mode selected. Turn the HDG knob or use aircraft controls to comply.';
   }
@@ -2785,6 +2786,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     const info=gameInfo();
     if(!game||info?.st!=='play')return;
     if(info.autoflight?.fcu?.lmode!=='hdg')game.fcuTap?.('hdg');
+    frame.contentWindow?.__jc183HoldAssist?.(false);
     game.fcuTurn?.('hdg',deltaDegrees);
   }
   function finishHold(r,reason='complete'){
@@ -2860,34 +2862,25 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     const hdgErr=t=>Math.abs(delta(r.heading,t));
     const altOk=Math.abs(r.alt-h.alt)<=500;
     const speedOk=r.kt<=h.maxKt+15;
-    if(h.stage==='turn-out'){
-      h.steady=hdgErr(h.outboundTarget)<8?h.steady+dt:Math.max(0,h.steady-dt*.5);
-      if(h.steady>=3){h.points+=12.5;setHoldStage('outbound',r.t);
-        $('holdFeedback').textContent=`Good heading capture. Fly outbound ${padHdg(h.outboundTarget)} for the holding leg.`;
-        speech(`Continue outbound heading ${angle(h.outboundTarget)}.`);
-      }
+    const track=frame.contentWindow?.__jc183HoldProgress?.();
+    const reached=i=>track&&track.progress>=h.laps*track.total+track.ends[i]-Math.min(30,track.total*.002);
+    const stage=(next,message,voice)=>{setHoldStage(next,r.t);$('holdFeedback').textContent=message;if(voice)speech(voice);};
+    if(h.stage==='vector-in'){
+      h.steady=hdgErr(h.inbound)<5?h.steady+dt:0;
+      if(h.steady>=2){stage('turn-out',`Inbound established. Turn ${h.turn} to ${padHdg(h.outbound)}.`,`Jetline, turn ${h.turn} outbound.`);}
+    }else if(h.stage==='turn-out'){
+      if(reached(0)){h.points+=12.5;stage('outbound','Outbound leg captured. Follow the displayed racetrack.','Continue outbound.');}
     }else if(h.stage==='outbound'){
-      h.steady+=dt;
-      if(r.t-h.stageAt>=60){setHoldStage('turn-in',r.t);
-        $('holdFeedback').textContent=`ATC: Turn ${h.turn} to intercept inbound ${padHdg(h.inbound)}.`;
-        speech(`Jetline, turn ${h.turn} to intercept inbound course ${angle(h.inbound)}.`);
-      }
+      if(reached(1))stage('turn-in',`Turn ${h.turn} to inbound ${padHdg(h.inbound)}.`,`Jetline, turn ${h.turn} inbound.`);
     }else if(h.stage==='turn-in'){
-      h.steady=hdgErr(h.inbound)<8?h.steady+dt:Math.max(0,h.steady-dt*.5);
-      if(h.steady>=3){h.points+=12.5;setHoldStage('established',r.t);
-        $('holdFeedback').textContent='Holding established. Maintain altitude and await ATC release.';
-      }
+      if(reached(2)){h.points+=12.5;stage('established','Inbound leg captured. Return to the holding fix.');}
     }else if(h.stage==='established'){
-      h.steady+=dt;
-      if(r.t-h.stageAt>=60){
-        h.laps++;if(altOk&&speedOk&&hdgErr(h.inbound)<25)h.points+=25;
+      if(reached(3)&&track.fixDistance<=track.fixTolerance){
+        h.laps++;if(altOk&&speedOk)h.points+=25;
         if(h.laps<h.requiredLaps){
-          h.outboundTarget=h.outbound;h.entryTurn=null;setHoldStage('turn-out',r.t);
-          $('holdFeedback').textContent='Circuit '+h.laps+' of '+h.requiredLaps+' complete. Continue holding; turn '+h.turn+' outbound '+padHdg(h.outboundTarget)+'.';
-          speech('Jetline, continue holding. Turn '+h.turn+' outbound for circuit '+(h.laps+1)+'.');
-          renderHold(r);updateHoldHud(r);return;
-        }
-        finishHold(r);
+          h.outboundTarget=h.outbound;h.entryTurn=null;
+          stage('turn-out',`Circuit ${h.laps}/${h.requiredLaps} complete at fix. Turn ${h.turn} outbound.`,`Jetline, continue holding, turn ${h.turn}.`);
+        }else finishHold(r);
       }
     }else if(h.stage==='released'&&r.t-h.stageAt>14){
       atcHoldDone=true;gameHoldingExempt(false);atcHold=null;updateHoldHud(null);$('holdAlert').classList.remove('active','minimized');
@@ -2903,14 +2896,15 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   $('holdHdgMode').addEventListener('click',fcuHeadingMode);
   $('holdSetHdg').addEventListener('click',()=>{
     const h=atcHold,game=frame.contentWindow?.__game;
-    if(!h||!game||!['turn-out','outbound','turn-in','established'].includes(h.stage))return;
+    if(!h||!game||!['vector-in','turn-out','outbound','turn-in','established'].includes(h.stage))return;
     const target=['turn-out','outbound'].includes(h.stage)?h.outboundTarget:h.inbound;
     updateHoldHud(safeRouteInfo());
     if(gameInfo()?.autoflight?.fcu?.lmode!=='hdg')game.fcuTap?.('hdg');
     const selected=Number(gameInfo()?.autoflight?.fcu?.hdg);
     if(!Number.isFinite(selected))return;
     game.fcuTurn?.('hdg',delta(target,selected));
-    $('holdFeedback').textContent=`FCU selected ${padHdg(target)}. ${['turn-out','turn-in'].includes(h.stage)?'Follow ATC '+(h.stage==='turn-out'?(h.entryTurn||h.turn):h.turn)+' turn.':'Maintain assigned heading.'} Engage AP if desired.`;
+    frame.contentWindow?.__jc183HoldAssist?.(true);
+    $('holdFeedback').textContent=`FCU selected ${padHdg(target)}. ${['turn-out','turn-in'].includes(h.stage)?'Follow ATC '+(h.stage==='turn-out'?(h.entryTurn||h.turn):h.turn)+' turn.':'Maintain assigned heading.'} Engage AP to follow the mapped racetrack automatically.`;
   });
   $('holdMinus').addEventListener('click',()=>changeFcu(-10));
   $('holdPlus').addEventListener('click',()=>changeFcu(10));
@@ -2919,7 +2913,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=182'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=183'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
