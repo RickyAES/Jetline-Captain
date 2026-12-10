@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v181 · Local Time & Weather</title>
+  <title>Jetline Captain v182 · Live Station Lighting</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -307,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v181</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v182</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -2919,7 +2919,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=179'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=182'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
