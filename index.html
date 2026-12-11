@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v219 · Terminal Start Repair</title>
+  <title>Jetline Captain v220 · Terrain Collision & ATC Clearance</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -2736,11 +2736,14 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     const f=r.info?.route?.wps?.[r.info.wpIdx]||r.info?.route?.wps?.[Math.min(1,(r.info?.route?.wps?.length||1)-1)];
     const fix='RADAR VECTOR';
     const offsets=[-155,-115,-45,25,90,145];
-    const inbound=angle(Math.round((r.heading+offsets[Math.floor(Math.random()*offsets.length)])/5)*5);
-    const turn=Math.random()<0.5?'right':'left';
+    let inbound=angle(Math.round((r.heading+offsets[Math.floor(Math.random()*offsets.length)])/5)*5);
+    let turn=Math.random()<0.5?'right':'left';
+    const alt=Math.max(1500,Math.round(r.alt/100)*100);
+    let terrainPlan;try{terrainPlan=frame.contentWindow?.__jc220PlanHold?.(inbound,turn,alt);}catch(_){}
+    if(!terrainPlan?.safe){atcHoldDone=true;try{speech("Jetline, holding not available due to terrain. Maintain terrain clearance.");}catch(_){}return;}
+    inbound=terrainPlan.inbound;turn=terrainPlan.turn;
     const entry=entryFor(r.heading,inbound,turn);
     const outbound=angle(inbound+180);
-    const alt=Math.max(1500,Math.round(r.alt/100)*100);
     const maxKt=targetSpeed(alt);
     atcHold={fix,arr:r.arr,dep:r.dep,stage:'clearance',startedAt:r.t,stageAt:r.t,
       lastT:r.t,steady:0,headingAtClearance:r.heading,inbound,outbound,turn,entry,
@@ -2798,15 +2801,15 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function finishHold(r,reason='complete'){
     const h=atcHold;if(!h||h.stage==='released')return;
-    const cleared=gameHoldingExempt(false,true);
+    const cleared=gameHoldingExempt(false,reason!=='terrain');
     if(cleared?.active)return;
     setHoldStage('released',r.t);h.releasedAt=r.t;atcHoldDone=true;
     updateHoldHud(null);h.points=Math.min(100,Math.round(h.points));
-    $('holdClearance').textContent='ATC: Jetline, cleared to exit the hold. Resume navigation to '+h.arr+'.';
-    $('holdFeedback').textContent=(reason==='complete'?'Holding complete: '+h.laps+'/'+h.requiredLaps+' circuits. ':'ATC vectors to resume route. Holding exercise ended; '+h.laps+'/'+h.requiredLaps+' circuits credited. ')+ 'Mission countdown resumed.';
+    $('holdClearance').textContent=reason==='terrain'?'ATC: Hold cancelled due to terrain. Maintain terrain clearance.':'ATC: Jetline, cleared to exit the hold. Resume navigation to '+h.arr+'.';
+    $('holdFeedback').textContent=reason==='terrain'?'Terrain clearance lost · holding cancelled. Maintain terrain clearance before resuming navigation.':(reason==='complete'?'Holding complete: '+h.laps+'/'+h.requiredLaps+' circuits. ':'ATC vectors to resume route. Holding exercise ended; '+h.laps+'/'+h.requiredLaps+' circuits credited. ')+ 'Mission countdown resumed.';
     $('holdFeedback').style.color='#78ebbe';
     $('holdAlert').classList.remove('minimized');
-    try{speech('Jetline, cleared to leave the hold. Resume flight planned route to '+h.arr+'.');}catch(_){}
+    try{speech(reason==='terrain'?'Jetline, cancel holding due to terrain. Maintain terrain clearance.':'Jetline, cleared to leave the hold. Resume flight planned route to '+h.arr+'.');}catch(_){}
     renderHold(r);
   }
   function pollAdhocHold(){
@@ -2863,6 +2866,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     }
     const h=atcHold;
     if(r.info.paused)return; // respect the player's own pause control
+    if(h.stage!=='released'&&r.t-(h.terrainCheckedAt??-Infinity)>=1){h.terrainCheckedAt=r.t;let safety;try{safety=frame.contentWindow?.__jc220HoldSafety?.(h.alt);}catch(_){}if(!safety?.safe){finishHold(r,'terrain');return;}}
     const dt=Math.max(0,Math.min(10,r.t-h.lastT));h.lastT=r.t;
     if(h.stage!=='released'&&(scenario.done||(!scenario.activeHold&&r.t-h.startedAt>2))){finishHold(r,'vectors');return;}
     if(h.stage!=='released'&&r.t-h.startedAt>=660){finishHold(r,'vectors');return;}
@@ -2920,7 +2924,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=219'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=220'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
