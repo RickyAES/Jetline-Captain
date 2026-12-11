@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v208 · Regional Scenery IV</title>
+  <title>Jetline Captain v214 · Regional Scenery X</title>
   <style>
     :root{color-scheme:dark;--ink:#edf5ff;--muted:#a6b8d1;--blue:#42d8ff;--base:#07132c;--panel:#10234a;--stroke:#31527c;--green:#48e0a0}
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
@@ -307,7 +307,7 @@
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v208</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v214</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -1694,11 +1694,13 @@
         Object.assign(airports,{"YSWS":{"name":"Western Sydney International","lat":-33.883461,"lon":150.712981,"country":"AU","type":"large_airport","municipality":"Sydney","iata":"WSI","remote":false}});
         Object.assign(airports,{"VTSG":{"name":"Krabi International","lat":8.095969444444446,"lon":98.9887638888889,"country":"TH","type":"medium_airport","municipality":"Krabi","iata":"KBV","remote":false},"VTSM":{"name":"Samui International","lat":9.54888888888889,"lon":100.0625,"country":"TH","type":"medium_airport","municipality":"Ko Samui","iata":"USM","remote":false}});
         Object.assign(airports,{"VTCC":{"name":"Chiang Mai International","lat":18.7684,"lon":98.9629,"country":"TH","type":"large_airport","municipality":"Chiang Mai","iata":"CNX","remote":false},"RKPC":{"name":"Jeju International","lat":33.509,"lon":126.4893,"country":"KR","type":"large_airport","municipality":"Jeju","iata":"CJU","remote":false}});
+        Object.assign(airports,{"PGUM":{"name":"Guam International","lat":13.48395,"lon":144.79713,"country":"GU","municipality":"Tamuning","iata":"GUM","type":"large_airport","remote":false},"YBCG":{"name":"Gold Coast","lat":-28.165962,"lon":153.506641,"country":"AU","municipality":"Coolangatta","iata":"OOL","type":"large_airport","remote":false}});
+        Object.assign(airports,{"WADL":{"name":"Lombok International","lat":-8.759962,"lon":116.278169,"country":"ID","type":"large_airport","municipality":"Praya","iata":"LOP","remote":false}});
         Object.assign(airports,{"WSSL":{"name":"Seletar Airport","lat":1.4169555555555555,"lon":103.86764444444444,"country":"SG","type":"medium_airport","municipality":"Seletar","iata":"XSP","remote":false},"WMKL":{"name":"Langkawi Airport","lat":6.339444444444444,"lon":99.73361111111112,"country":"MY","type":"medium_airport","municipality":"Langkawi","iata":"LGK","remote":false},"WMKC":{"name":"Kota Bharu Airport","lat":6.166111111111111,"lon":102.2925,"country":"MY","type":"medium_airport","municipality":"Kota Bharu","iata":"KBR","remote":false}});
         Object.assign(airports,{"WMKI":{"name":"Ipoh Sultan Azlan Shah","lat":4.569166666666667,"lon":101.09305555555555,"country":"MY","type":"medium_airport","municipality":"Ipoh","iata":"IPH","remote":false},"WMKD":{"name":"Kuantan Sultan Ahmad Shah","lat":3.769722222222222,"lon":103.20944444444444,"country":"MY","type":"medium_airport","municipality":"Kuantan","iata":"KUA","remote":false}});
         Object.assign(airports,{"VILH":{"name":"Leh Kushok Bakula Rimpochee","lat":34.135899,"lon":77.546501,"country":"IN","type":"medium_airport","municipality":"Leh","iata":"IXL","remote":false},"LSGG":{"name":"Geneva Airport","lat":46.2381,"lon":6.109,"country":"CH","type":"large_airport","municipality":"Geneva","iata":"GVA","remote":false}});
         Object.assign(airports,{"VQPR":{"name":"Paro International","lat":27.4033,"lon":89.4247,"country":"BT","type":"medium_airport","municipality":"Paro","iata":"PBH","remote":false},"LOWI":{"name":"Innsbruck Airport","lat":47.2602,"lon":11.344,"country":"AT","type":"medium_airport","municipality":"Innsbruck","iata":"INN","remote":false},"ZULS":{"name":"Lhasa Gonggar","lat":29.2978,"lon":90.9119,"country":"CN","type":"medium_airport","municipality":"Lhasa","iata":"LXA","remote":false}});
-        for(const code of [...Object.keys(base),"WSSL","WMKL","WMKC","WMKI","WMKD","VILH","LSGG","VQPR","LOWI","ZULS","VDTI","VDSA","YSWS","KEWR","VTCC","RKPC","VTSG","VTSM"])originalAirportCodes.add(code);
+        for(const code of [...Object.keys(base),"PGUM","YBCG","WADL","WSSL","WMKL","WMKC","WMKI","WMKD","VILH","LSGG","VQPR","LOWI","ZULS","VDTI","VDSA","YSWS","KEWR","VTCC","RKPC","VTSG","VTSM"])originalAirportCodes.add(code);
         rebuildAirportOptions();showAirportRunway();if(routeOpen)routeRender();
         loadWorldAirports();
       }catch(e){$('radarCatalogStatus').textContent='Base airport database could not be loaded.';console.warn(e);}
@@ -2920,7 +2922,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=208'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=214'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
