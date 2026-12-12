@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="game-layout" content="design=390x844;min=320x480;critical=390x600">
-<title>Jetline Captain v261 · Changi Night Arrivals</title>
+<title>Jetline Captain v262 · Changi Multi-Level Terminals</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <!-- JC mobile readability: auto MAX original proportional cockpit; no duplicate HUD or stretched view. -->
@@ -8679,12 +8679,63 @@ function jc160GateLayout(){
  if(out.length<40)return;
  jcChangiGateRegistry.splice(0,jcChangiGateRegistry.length,...out);jcChangiGateLookup.clear();for(const st of out)jcChangiGateLookup.set(st.gate,st);jc160GateLayout.done=true;
 }
+// Passenger-facing floor structure based on Changi Airport public guides.
+// Dimensions, roof details and room positions are schematic game geometry.
+const jc262TerminalFloors={
+ T1:{roof:19.8,style:'flat-panel',levels:[['1',.20,'ARRIVALS'],['2',4.65,'DEPARTURES / GATES'],['3',11.3,'DINING / VIEWING']]},
+ T2:{roof:21.4,style:'terraced',levels:[['1',.20,'ARRIVALS'],['2',4.65,'DEPARTURES / GATES'],['3',11.3,'DINING / VIEWING']]},
+ T3:{roof:26.0,style:'skylight',levels:[['1',.20,'ARRIVALS'],['2',4.65,'DEPARTURES / GATES'],['3',11.3,'RETAIL / LOUNGES'],['4',17.4,'VIEWING MALL']]},
+ T4:{roof:17.4,style:'low-panel',levels:[['1',.20,'ARRIVALS'],['2',4.65,'DEPARTURES / GATES'],['2M',10.6,'DINING / VIEWING']]}
+};
+function jc262Inside(x,z,poly){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
+function jc262Fits(x,z,w,d,poly){
+ const a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2;
+ if(![[a,c],[a,e],[b,c],[b,e],[x,z]].every(p=>jc262Inside(...p,poly)))return false;
+ // Reject footprint boundary crossings even in a concave concourse.
+ for(let k=0,j=poly.length-1;k<poly.length;j=k++){
+  const u=poly[j],v=poly[k],dx=v[0]-u[0],dz=v[1]-u[1];let lo=0,hi=1;
+  for(const [p,q] of [[-dx,u[0]-a],[dx,b-u[0]],[-dz,u[1]-c],[dz,e-u[1]]]){if(Math.abs(p)<1e-9){if(q<0){lo=1;hi=0;break;}}else{const t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);}}
+  if(lo<=hi)return false;
+ }return true;
+}
+function jc262Cells(poly,size=20,limit=40){
+ const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs),cells=[];
+ const step=Math.max(size,Math.sqrt((b-a)*(d-c)/320));
+ for(let z=c+step/2;z<d;z+=step)for(let x=a+step/2;x<b;x+=step)if(jc262Fits(x,z,step*.88,step*.88,poly))cells.push({x,z,size:step*.88});
+ if(cells.length<=limit)return cells;return Array.from({length:limit},(_,k)=>cells[Math.floor(k*cells.length/limit)]);
+}
+function jc262BuildLevels(group,id,pp,shape,cx,cz,clear){
+ const spec=jc262TerminalFloors[id];if(!spec)return;
+ const structure=new me();structure.name='JC262_TERMINAL_LEVELS_'+id;structure.userData={jc160VerifiedClear:clear,levels:spec.levels.map(l=>({level:l[0],height:l[1],use:l[2]})),roofStyle:spec.style,simulated:true};group.add(structure);
+ const slabMat=new Xt({color:0xbfc4c7,roughness:.83,emissive:0xffd8a2,emissiveIntensity:jcNightEnabled()?.18:0});
+ const upperMat=new Xt({color:0xc8bda9,roughness:.82,emissive:0xffdfad,emissiveIntensity:jcNightEnabled()?.20:0});
+ const roofMat=new Xt({color:id==='T3'?0xc9d4da:0xd3d9dc,metalness:.25,roughness:.64});
+ const ribMat=new Xt({color:0x91a2ac,roughness:.7,metalness:.25}),skyMat=new Xt({color:0x779bb1,metalness:.25,roughness:.27,emissive:0xffd5a0,emissiveIntensity:jcNightEnabled()?.17:0});
+ const warm=new be({color:0xffe7b9}),seat=new Xt({color:0xc47d3d,roughness:.8});
+ function slab(y,h,mat,name){const geo=new dl(shape,{depth:h,bevelEnabled:false,steps:1,curveSegments:1});geo.rotateX(-Math.PI/2);const m=new Tt(geo,mat);m.position.set(cx,y,cz);m.name=name;m.castShadow=true;m.receiveShadow=true;structure.add(m);return m;}
+ function batch(name,items,mat){if(!items.length)return;const mesh=new _n(new Ae(1,1,1),mat,items.length),dummy=new me();mesh.name=name;for(let k=0;k<items.length;k++){const p=items[k];dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();mesh.setMatrixAt(k,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();structure.add(mesh);}
+ // Ground arrival floor and a separate opaque roof tracing the mapped polygon.
+ slab(.19,.20,slabMat,'JC262_FLOOR_'+id+'_1');
+ slab(spec.roof+.18,.72,roofMat,'JC262_ROOF_'+id);
+ const cells=jc262Cells(pp,18,48),floors=[],lamps=[],furniture=[],roofs=[];
+ // Upper passenger facilities are partial platforms, not a full concourse
+ // filled with slabs. Keep the L2 gate interiors at their existing height.
+ for(const [level,y] of spec.levels.slice(2)){
+  const use=level==='4'?cells.filter((_,k)=>k%4===0):cells.filter((_,k)=>k%2===0);
+  for(const p of use){floors.push({x:p.x,z:p.z,y:y+.12,w:p.size,h:.24,d:p.size});lamps.push({x:p.x,z:p.z,y:y+3.7,w:p.size*.65,h:.13,d:1.2});
+   for(const sign of [-1,1])furniture.push({x:p.x+sign*p.size*.25,z:p.z,y:y+.63,w:2.3,h:.7,d:.85});}
+ }
+ for(const [k,p] of cells.entries())if(k%2===0){const h=id==='T2'?(k%4===0?1.1:.55):.35;roofs.push({x:p.x,z:p.z,y:spec.roof+.9+h/2,w:p.size*.85,h,d:id==='T3'?p.size*.25:p.size*.65});}
+ batch('JC262_UPPER_FLOORS_'+id,floors,upperMat);batch('JC262_UPPER_LIGHTS_'+id,lamps,warm);batch('JC262_UPPER_SEATS_'+id,furniture,seat);batch('JC262_ROOF_DETAIL_'+id,roofs,id==='T3'?skyMat:ribMat);
+ structure.userData.platforms=floors.length;structure.userData.roof=true;
+}
+window.__jc262TerminalFloorStatus=()=>{const root=jetTraffic.parallelGroup;const result=[];root?.traverse(o=>{if(o.name?.startsWith('JC262_TERMINAL_LEVELS_'))result.push({terminal:o.name.slice(-2),...o.userData});});return result;};
 function jc160BuildTerminals(group,worldAt){
  const data=window.JETLINE_CHANGI160,roof=new Xt({color:0xd6dce0,roughness:.80,metalness:.04}),wall=new Xt({color:0x8097a8,roughness:.75,metalness:.08}),glass=new Xt({color:0x609cbb,metalness:.36,roughness:.22});
  for(const [id,info] of Object.entries(data.terminals)){
   const pp=info.points.map(v=>worldAt(...jc160Canonical(...v)));const cx=pp.reduce((s,p)=>s+p[0],0)/pp.length,cz=pp.reduce((s,p)=>s+p[1],0)/pp.length;
   const shape=new to(pp.map(([x,z])=>new Ot(x-cx,-(z-cz))));
-  const depth=id==='JEWEL'?12:Math.max(16,Math.min(32,info.height));
+  const depth=id==='JEWEL'?12:(jc262TerminalFloors[id]?.roof||Math.max(16,Math.min(32,info.height)));
   const geo=new dl(shape,{depth,bevelEnabled:false,steps:1,curveSegments:1});geo.rotateX(-Math.PI/2);
   const facade=new Xt({color:0x8fcbdc,emissive:0xffdfad,emissiveIntensity:jcNightEnabled()?.15:0,metalness:.08,roughness:.25,transparent:true,opacity:.22,depthWrite:false,side:2});
   const mesh=new Tt(geo,[roof,id==='JEWEL'?wall:facade]);mesh.position.set(cx,.18,cz);mesh.name='JC160_MAPPED_'+id;
@@ -8697,6 +8748,7 @@ function jc160BuildTerminals(group,worldAt){
    const floor=new Tt(new dl(shape,{depth:.32,bevelEnabled:false,steps:1,curveSegments:1}),new Xt({color:0xc1b9a6,emissive:0xffdcb0,emissiveIntensity:jcNightEnabled()?.28:0,roughness:.9}));
    floor.geometry.rotateX(-Math.PI/2);floor.position.set(cx,4.65,cz);floor.name='JC161_LOUNGE_FLOOR_'+id;floor.userData.jc160VerifiedClear=mesh.userData.jc160VerifiedClear;group.add(floor);
   }
+  if(id!=='JEWEL')jc262BuildLevels(group,id,pp,shape,cx,cz,mesh.userData.jc160VerifiedClear);
   if(id==='JEWEL'){const dx=(Math.max(...pp.map(p=>p[0]))-Math.min(...pp.map(p=>p[0])))/2,dz=(Math.max(...pp.map(p=>p[1]))-Math.min(...pp.map(p=>p[1])))/2;const dome=new Tt(new Nn(1,48,24,0,Math.PI*2,0,Math.PI/2),glass);dome.scale.set(dx,25,dz);dome.position.set(cx,depth,cz);dome.name='JC160_JEWEL_GLASS_DOME';group.add(dome);}
   const c=document.createElement('canvas');c.width=256;c.height=64;const ct=c.getContext('2d');ct.fillStyle='#1a344e';ct.fillRect(0,0,256,64);ct.fillStyle='#fff';ct.font='bold 33px Arial';ct.textAlign='center';ct.fillText(id==='JEWEL'?'JEWEL':'TERMINAL '+id.slice(1),128,44);const tx=new li(c);tx.colorSpace=ke;const sp=new j1(new ia({map:tx,depthTest:true,transparent:true}));sp.position.set(cx,depth+30,cz);sp.scale.set(100,25,1);sp.name='JC160_TERMINAL_LABEL_'+id;group.add(sp);
  }
@@ -8704,7 +8756,7 @@ function jc160BuildTerminals(group,worldAt){
  const box=(w,h,d,y,mat)=>{const m=new Tt(new Ae(w,h,d),mat);m.position.set(x,y,z);group.add(m);return m;};
  box(26,5,26,2.5,roof);box(9,58,9,31,wall);box(25,5,25,63,roof);box(22,7,22,69,glass);box(15,3,15,74,roof).name='JC160_CONTROL_TOWER';
  const credit=document.getElementById('jc160-osm-credit')||document.createElement('a');credit.id='jc160-osm-credit';credit.href='https://www.openstreetmap.org/copyright';credit.target='_blank';credit.rel='noopener';credit.textContent='Airport layout © OpenStreetMap contributors';credit.style.cssText='position:fixed;bottom:3px;left:8px;font:10px Arial;color:#eee;background:#10212cc9;padding:3px 6px;border-radius:4px;z-index:60';if(!credit.parentNode)document.body.appendChild(credit);
- group.userData.jcChangiTerminals={components:['T1','T2','T3','T4','JEWEL'],controlTower:true,gateCount:jcChangiGateRegistry.length,source:'OSM mapped footprints; simplified 3D heights, gate positions approximated from mapped gate nodes'};
+ group.userData.jcChangiTerminals={components:['T1','T2','T3','T4','JEWEL'],controlTower:true,gateCount:jcChangiGateRegistry.length,source:'OSM mapped footprints; Changi public passenger floor references; schematic roof and interior geometry',floorModel:'v262',floorLevels:Object.fromEntries(Object.entries(jc262TerminalFloors).map(([k,v])=>[k,v.levels.map(l=>l[0])]))};
 }
 function jc161Details(group,worldAt){
  if(!jc160Mapped())return;
@@ -8729,7 +8781,9 @@ function jc161Details(group,worldAt){
  // window frames trace the existing building outlines rather than new blocks.
  for(const [id,poly] of Object.entries(polys)){if(id==='JEWEL')continue;for(let i=1;i<poly.length;i++){
   const a=worldAt(...poly[i-1]),b=worldAt(...poly[i]),len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<3)continue;
-  const n=Math.max(1,Math.ceil(len/13));for(let k=0;k<n;k++){const t=(k+.5)/n;box('frame',[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],12,.55,24,.55);}
+  const spec=jc262TerminalFloors[id],height=spec?.roof||20,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  const n=Math.max(1,Math.ceil(len/13));for(let k=0;k<n;k++){const t=(k+.5)/n;box('frame',[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],height/2,.48,height,.48);}
+  for(const [,y] of spec?.levels.slice(1)||[])box('frame',[(a[0]+b[0])/2,(a[1]+b[1])/2],y,.36,.28,len,yaw);
  }}
  let chairCount=0,serviceCount=0,passengerCount=0;const servicePositions=[];
  for(const [i,st] of jcChangiGateRegistry.entries()){
@@ -14240,7 +14294,7 @@ window.__jc221TaxiGlowStatus=()=>({active:jc221TaxiGlow.count,allocated:jc221Tax
 
 function jc261TerminalActivity(now,on){
  const group=jetTraffic.parallelGroup;if(!group||jetTrafficActiveAirport()!=='WSSS')return;
- if(group.userData.jc261Night!==on){group.userData.jc261Night=on;group.traverse(o=>{if(o.name?.startsWith('JC160_MAPPED_T')&&Array.isArray(o.material)){const m=o.material[1];if(m?.emissive){m.emissiveIntensity=on?.15:0;m.opacity=on?.22:.25;}}if(o.name?.startsWith('JC161_LOUNGE_FLOOR_')&&o.material?.emissive)o.material.emissiveIntensity=on?.28:0;});}
+ if(group.userData.jc261Night!==on){group.userData.jc261Night=on;group.traverse(o=>{if(o.name?.startsWith('JC160_MAPPED_T')&&Array.isArray(o.material)){const m=o.material[1];if(m?.emissive){m.emissiveIntensity=on?.15:0;m.opacity=on?.22:.25;}}if(o.name?.startsWith('JC161_LOUNGE_FLOOR_')&&o.material?.emissive)o.material.emissiveIntensity=on?.28:0;if(/^JC262_(FLOOR|UPPER_FLOORS|ROOF_DETAIL)_/.test(o.name||'')&&o.material?.emissive)o.material.emissiveIntensity=on?.18:0;});}
  const bridges=jetTraffic.changiBridgeLayer;if(!bridges||now-(bridges.userData.jc261Tick||0)<100)return;bridges.userData.jc261Tick=now;
  for(const bridge of bridges.children){const people=bridge.getObjectByName('JC261_BOARDING_PASSENGERS');if(!people)continue;people.visible=on&&bridge.userData.connected;const path=people.userData.path;if(!people.visible||!path)continue;
   const lens=[Math.hypot(...path[1].map((v,k)=>v-path[0][k])),Math.hypot(...path[2].map((v,k)=>v-path[1][k]))],total=lens[0]+lens[1];if(total<.1)continue;
@@ -23705,12 +23759,12 @@ for(const t of ['pointerdown','pointerup','click','touchstart','touchend'])root.
 window.addEventListener('resize',()=>sync(true));document.addEventListener('jc175-mcdu-layout',()=>sync(true));setInterval(sync,350);sync(true);
 })();
 </script>
-<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v261 · CHANGI NIGHT ARRIVALS</div><script>
+<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v262 · CHANGI MULTI-LEVEL TERMINALS</div><script>
   setInterval(function(){
    const el=document.getElementById('jc175-directed-build');
    const d=window.__jc175GroundRenderHealth?.();
    if(!el||!d)return;
-   el.textContent='v261 · CHANGI NIGHT ARRIVALS'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
+   el.textContent='v262 · CHANGI MULTI-LEVEL TERMINALS'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
    const q=window.__jc175QueueV8Health?.();if(q)el.textContent+=' · SIM QUEUE '+q.active+' · RWY '+q.runway+' · '+q.status+(q.error?' · ERR '+q.error:'');
    const owned=window.__jc175AutonomousStatus?.();if(owned)el.textContent+=' · AUTO '+owned.aircraft.length+' · COMPLETED '+owned.completed;
    el.title=d.lastError||'Observed ground contacts received by the game / rendered aircraft / camera-visible contacts. Off-screen models remain in the scene.';
