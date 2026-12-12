@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="game-layout" content="design=390x844;min=320x480;critical=390x600">
-<title>Jetline Captain v262 · Changi Multi-Level Terminals</title>
+<title>Jetline Captain v263 · Changi Live Gates</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <!-- JC mobile readability: auto MAX original proportional cockpit; no duplicate HUD or stretched view. -->
@@ -9536,18 +9536,22 @@ function jc175GateFlightKey(v){
 function jc175PublishedArrival(row,flight,now,board=false){
  if(!row||typeof row!=='object'||/CANCEL|DIVERT/i.test(String(row.status||row.flight_status||'')))return null;
  const arrival=row.arrival&&typeof row.arrival==='object'?row.arrival:{};
- const dest=row.destination&&typeof row.destination==='object'?row.destination:{};
- const codes=[arrival.icao,arrival.iata,arrival.airport_icao,arrival.airport_iata,dest.code,dest.code_icao,dest.code_iata,dest.icao,dest.iata,row.destinationIcao,row.destinationIata,row.destinationAirport,row.arrivalAirport,row.arrivalIcao,row.arrivalIata,row.destinationCode,typeof row.destination==='string'?row.destination:null].filter(v=>typeof v==='string').map(v=>v.toUpperCase());
  const direction=String(row.direction||'').toLowerCase();
- if(codes.length&&!codes.some(v=>v==='WSSS'||v==='SIN'))return null;
- if(!codes.length&&!(board&&/arrival|inbound/.test(direction)))return null;
+ if(board&&!/^(arrival|inbound)$/.test(direction))return null;
+ const codes=[arrival.icao,arrival.iata,arrival.airport_icao,arrival.airport_iata,row.arrivalIcao,row.arrivalIata,row.arrivalCode].filter(v=>typeof v==='string'&&/^[A-Z]{3,4}$/i.test(v)).map(v=>v.toUpperCase());
+ if(!codes.length&&!board){const dest=row.destination&&typeof row.destination==='object'?row.destination:{};for(const v of [dest.icao,dest.iata,dest.code,row.destinationIcao,row.destinationIata,typeof row.destination==='string'?row.destination:null])if(typeof v==='string'&&/^[A-Z]{3,4}$/i.test(v))codes.push(v.toUpperCase());}
+ if(codes.length&&!codes.every(v=>v==='SIN'||v==='WSSS'))return null;
+ if(!codes.length&&!board)return null;
  const f=row.flight&&typeof row.flight==='object'?row.flight:{};
+ const op=jc175GateFlightKey(row.operatingFlight||'');
+ // A marketing codeshare alone is not sufficient to identify a physical aircraft.
+ if(row.codeshare===true||String(row.codeshare).toLowerCase()==='true'){if(!op||op!==flight)return null;}
  const ids=[row.operatingFlight,row.callsign,row.ident,row.ident_icao,row.ident_iata,row.flightNumber,typeof row.flight==='string'?row.flight:null,f.iata,f.icao].map(jc175GateFlightKey).filter(Boolean);
  if(!ids.includes(flight))return null;
- const values=[arrival.actual,arrival.estimated,arrival.scheduled,row.actualIn,row.estimatedIn,row.scheduledIn,row.arrivalActual,row.arrivalEstimated,row.arrivalScheduled,row.actual_in,row.estimated_in,row.scheduled_in,row.scheduled].map(v=>Date.parse(String(v||''))).filter(Number.isFinite);
- const when=values[0];if(!Number.isFinite(when)||Math.abs(now-when)>6*3600000)return null;
- const gate=String(arrival.gate||row.arrivalGate||row.gateArrival||row.gate_destination||row.arrival_gate||(board&&/arrival|inbound/.test(direction)?row.gate:'')||'').trim().toUpperCase().replace(/^GATE\s*/,'');
- const rawTerminal=String(arrival.terminal||row.arrivalTerminal||row.terminal_destination||row.arrival_terminal||(board&&/arrival|inbound/.test(direction)?row.terminal:'')||'').trim().toUpperCase();
+ const values=[arrival.actual,arrival.estimated,arrival.scheduled,row.actualIn,row.estimatedIn,row.scheduledIn,row.arrivalActual,row.arrivalEstimated,row.arrivalScheduled,row.actual_in,row.estimated_in,row.scheduled_in,row.actual,row.estimated,row.scheduled].map(v=>Date.parse(String(v||''))).filter(Number.isFinite);
+ const when=values[0];if(!Number.isFinite(when)||Math.abs(now-when)>6*3600000||when-now>2*3600000)return null;
+ const gate=String(arrival.gate||row.arrivalGate||row.gateArrival||row.gate_destination||row.arrival_gate||(board?row.gate:'')||'').trim().toUpperCase().replace(/^GATE\s*/,'');
+ const rawTerminal=String(arrival.terminal||row.arrivalTerminal||row.terminal_destination||row.arrival_terminal||(board?row.terminal:'')||'').trim().toUpperCase();
  const terminal=/^(?:T|TERMINAL\s*)?([1-4])$/.exec(rawTerminal)?.[1];
  if(!/^[A-H]\d{1,3}$/.test(gate)&&!terminal)return null;
  return {gate:/^[A-H]\d{1,3}$/.test(gate)?gate:null,terminal:terminal?'T'+terminal:null,when,source:board?'PUBLISHED ARRIVAL BOARD':'PUBLISHED FLIGHT DETAILS'};
@@ -9572,15 +9576,19 @@ function jc175RequestArrivalGate(l,a){
  if(l.airport!=='WSSS')return;
  const d=jc175ArrivalGateData,now=Date.now(),cs=String(a?.callsign||l.callsign||'').toUpperCase().trim(),key=jc175GateFlightKey(cs);
  if(!/^[A-Z0-9]{2,3}[0-9][A-Z0-9]{0,6}$/.test(cs))return;
- l.gateFlightKey=key;
+ l.gateFlightKey=key;l.gateLookupStarted??=now;
  if(!d.boardPending&&now>=d.boardNext){
-  d.boardPending=true;d.boardNext=now+15*60000;
+  d.boardPending=true;d.boardNext=now+5*60000;
   fetch('/api/changi-gates',{cache:'default',signal:AbortSignal.timeout(10000)}).then(async r=>{
    const raw=await r.json();if(!r.ok||raw?.error){d.boardNext=Date.now()+3600000;return;}
-   d.board=jc175GateRows(raw);d.boardAt=Date.now();
+   const stamp=Date.parse(raw.updatedAt||raw.asOf||'');
+   if(!Number.isFinite(stamp)||stamp>Date.now()+60000||Date.now()-stamp>30*60000){d.boardNext=Date.now()+300000;return;}
+   if(raw.airport&&raw.airport!=='WSSS')return;
+   if(stamp>=d.boardAt){d.board=jc175GateRows(raw);d.boardAt=stamp;}
+
   }).catch(()=>{d.boardNext=Date.now()+15*60000;}).finally(()=>{d.boardPending=false;});
  }
- if(now>=d.detailNext&&!d.details.has(key)&&!d.queue.some(x=>x.key===key)){
+ if(now>=d.detailNext&&(!d.details.has(key)||now-d.details.get(key).at>15*60000)&&!d.queue.some(x=>x.key===key)){
   d.details.set(key,{rows:[],at:now});d.queue.push({key,callsign:cs});jc175GatePump();
  }
 }
@@ -9589,9 +9597,12 @@ function jc175PreferredArrival(l,a,now=Date.now()){
  const d=jc175ArrivalGateData,key=l.gateFlightKey||jc175GateFlightKey(a?.callsign||l.callsign);
  if(!key)return null;
  const out=[];
- if(now-d.boardAt<30*60000)for(const r of d.board){const x=jc175PublishedArrival(r,key,now,true);if(x)out.push(x);}
- const item=d.details.get(key);if(item&&now-item.at<6*3600000)for(const r of item.rows){const x=jc175PublishedArrival(r,key,now,false);if(x)out.push(x);}
- return out.sort((a,b)=>Number(!!b.gate)-Number(!!a.gate)||Math.abs(a.when-now)-Math.abs(b.when-now))[0]||null;
+ if(now-d.boardAt<30*60000)for(const r of d.board){const x=jc175PublishedArrival(r,key,now,true);if(x)out.push({...x,readAt:d.boardAt});}
+ const item=d.details.get(key);if(item&&now-item.at<15*60000)for(const r of item.rows){const x=jc175PublishedArrival(r,key,now,false);if(x)out.push({...x,readAt:item.at});}
+ out.sort((a,b)=>Number(!!b.gate)-Number(!!a.gate)||Math.abs(a.when-now)-Math.abs(b.when-now)||b.readAt-a.readAt);
+ const best=out[0];if(!best)return null;
+ // For the same flight occurrence prefer the newest explicit gate report.
+ return out.filter(x=>!!x.gate===!!best.gate&&Math.abs(x.when-best.when)<90*60000).sort((a,b)=>b.readAt-a.readAt||Number(b.source==='PUBLISHED ARRIVAL BOARD')-Number(a.source==='PUBLISHED ARRIVAL BOARD'))[0]||best;
 }
 // WSSS airline terminal fallback, checked 2026-12-02. Usual passenger
 // terminal only, never a claimed live gate or actual flight assignment.
@@ -9619,7 +9630,8 @@ function jc175WsssGateGroups(gates,preferred,a){
  const prefix=preferred?.gate?({A:'T3',B:'T3',C:'T1',D:'T1',E:'T2',F:'T2',G:'T4',H:'T4'})[preferred.gate[0]]:null;
  const terminal=gateTerminal||prefix||preferred?.terminal;
  const group=(list,source)=>({gates:list,source});
- if(terminal)return [group(exact,preferred.source),group(gates.filter(st=>st.terminal===terminal),'SIMULATED GATE · PUBLISHED TERMINAL')].filter(g=>g.gates.length);
+ if(preferred?.gate)return exact.length?[group(exact,preferred.source)]:[];
+ if(terminal)return [group(gates.filter(st=>st.terminal===terminal),'SIMULATED GATE · PUBLISHED TERMINAL')].filter(g=>g.gates.length);
  const terms=jc175WsssAirlineTerminals(a);
  if(terms.length){
   // No cross-terminal spill for airlines with a known designated terminal.
@@ -9629,7 +9641,7 @@ function jc175WsssGateGroups(gates,preferred,a){
  }
  return [group(gates,'SIMULATED AVAILABLE GATE · TERMINAL UNKNOWN')].filter(g=>g.gates.length);
 }
-window.__jc261ArrivalGateStatus=()=>[...jetTraffic.stableTracks.values()].filter(t=>t.localLanding).map(t=>({flight:t.localLanding.callsign,airport:t.localLanding.airport,terminal:t.localLanding.gatePlan?.terminal||null,gate:t.localLanding.gatePlan?.gate||null,source:t.localLanding.gatePlan?.gateSource||'WAITING FOR GATE',parked:!!t.localLanding.parkedAt,simulated:true}));
+window.__jc261ArrivalGateStatus=()=>[...jetTraffic.stableTracks.values()].filter(t=>t.localLanding).map(t=>({flight:t.localLanding.callsign,airport:t.localLanding.airport,terminal:t.localLanding.gatePlan?.terminal||null,gate:t.localLanding.gatePlan?.gate||null,source:t.localLanding.gatePlan?.gateSource||t.localLanding.gateWaitReason||'WAITING FOR GATE',publishedGate:t.localLanding.liveGate?.gate||null,parked:!!t.localLanding.parkedAt,simulated:true}));
 window.__jc175WsssTerminalForFlight=a=>({airline:jc166LiveCarrier(a),terminals:jc175WsssAirlineTerminals(a),source:'USUAL AIRLINE TERMINAL · NOT LIVE ASSIGNMENT'});
 function jc175ArrivalReservations(airport){
  return [...jetTraffic.stableTracks.values()].map(t=>t.localLanding).filter(l=>l?.airport===airport&&l.gatePlan&&(!l.parkedAt||Date.now()-l.parkedAt<=300000));
@@ -9809,7 +9821,17 @@ function jc175CampusTerminal(airport,gate){
  if(airport==='WIII')return /^\d+$/.test(gate)?'T3':/^[ABC]/.test(gate)?'T1':/^[DEF]/.test(gate)?'T2':'TERMINAL UNKNOWN';
  return gate.startsWith('S')?'SAT-1':'MAIN '+gate[0];
 }
-function jc175ArrivalGatePlan(l,a,A,fx,fz){
+function jc263Target(l,a,now){
+ const found=jc175PreferredArrival(l,a,now);
+ if(found&&found.gate&&(!l.liveGate||found.readAt>=l.liveGate.readAt))l.liveGate=found;
+ if(l.liveGate&&Math.abs(now-l.liveGate.when)<=6*3600000)return l.liveGate;
+ return found;
+}
+function jc263GateWait(l,preferred,now){
+ return !preferred?.gate&&Number.isFinite(l.gateLookupStarted)&&now-l.gateLookupStarted<20000;
+}
+function jc263ReplanRequired(l,preferred){return !!(preferred?.gate&&l.gatePlan&&preferred.gate!==l.gatePlan.gate&&!l.parkedAt);}
+function jc175ArrivalGatePlan(l,a,A,fx,fz,fromTaxi=false){
  if(l.airport!=='WSSS'&&jc175CampusData(l.airport))return jc175VtbsArrivalPlan(l,a,A,fx,fz);
  const occupied=new Set(jc175ArrivalReservations(l.airport).filter(v=>v!==l).map(v=>v.gatePlan.gate));
  if(l.airport==='WSSS'){
@@ -9817,12 +9839,19 @@ function jc175ArrivalGatePlan(l,a,A,fx,fz){
   const c=jcGroundWorldToChangi(A.x,A.z),start=[c.x??c[0],c.z??c[1]];
   const side=[-fz*l.exitSide,fx*l.exitSide];
   // Prefer the mapped taxiway closest to the forward runway exit, on its intended side.
-  const starts=graph.nodes.map((n,i)=>{const w=jc157CampusWorld(...n.p),dx=w[0]-A.x,dz=w[1]-A.z;return {i,d:Math.hypot(dx,dz),side:dx*side[0]+dz*side[1],forward:dx*fx+dz*fz};}).filter(v=>v.side>5&&v.forward>-40&&v.d<220).sort((a,b)=>a.d-b.d).slice(0,6);
+  const starts=graph.nodes.map((n,i)=>{const w=jc157CampusWorld(...n.p),dx=w[0]-A.x,dz=w[1]-A.z;return {i,d:Math.hypot(dx,dz),side:dx*side[0]+dz*side[1],forward:dx*fx+dz*fz};}).filter(v=>fromTaxi?v.d<35&&v.forward>=-2&&graph.clear(start,graph.nodes[v.i].p):v.side>5&&v.forward>-40&&v.d<220).sort((a,b)=>a.d-b.d).slice(0,6);
   const fleet=jetTraffic.changiGateLayer;
-  for(const m of fleet?.children||[])if(m.visible!==false&&m.userData?.gate&&m.userData.source!=='SIMULATED_SCENERY_NOT_LIVE')occupied.add(m.userData.gate);
+  const ownFlight=jc175GateFlightKey(a?.callsign||l.callsign);
+  for(const m of fleet?.children||[])if(m.visible!==false&&m.userData?.gate&&m.userData.source!=='SIMULATED_SCENERY_NOT_LIVE'&&jc175GateFlightKey(m.userData.callsign||m.userData.flight||m.userData.flightRecord?.flight)!==ownFlight)occupied.add(m.userData.gate);
+  if(jc218.reserved?.airport==='WSSS')occupied.add(jc218.reserved.gate);
+  for(const item of jc175OwnedItems())if(item.pose&&!item.pose.done&&item.pose.onGround&&item.plan?.gate)occupied.add(item.plan.gate);
   for(const item of jc175Departure.items||[])if(item.pose&&!item.pose.done&&item.pose.onGround&&item.plan?.gate)occupied.add(item.plan.gate);
   for(const entry of jetTraffic.liveModels.values())if(entry.group.visible!==false&&entry.group.userData.parked&&entry.group.userData.gate&&entry.group.userData.callsign!==l.callsign)occupied.add(entry.group.userData.gate);
-  const preferred=jc175PreferredArrival(l,a);
+  const preferred=jc263Target(l,a,Date.now());
+  if(jc263GateWait(l,preferred,Date.now())){l.gateWaitReason='AWAITING PUBLISHED GATE';return null;}
+  if(preferred?.gate&&occupied.has(preferred.gate)){l.gateWaitReason='PUBLISHED GATE OCCUPIED';return null;}
+  if(preferred?.gate&&!jcChangiGateLookup.has(preferred.gate)){l.gateWaitReason='PUBLISHED GATE NOT MAPPED';return null;}
+  l.gateWaitReason=preferred?.gate?'PUBLISHED GATE ROUTE UNAVAILABLE':'NO REACHABLE FREE GATE';
   const gates=jcChangiGateRegistry.filter(st=>!occupied.has(st.gate));
   const groups=jc175WsssGateGroups(gates,preferred,a);
   const prepared=starts.map(st0=>({st0,shortest:jc175GateShortest(graph,st0.i)}));
@@ -9839,8 +9868,8 @@ function jc175ArrivalGatePlan(l,a,A,fx,fz){
    if(!options.length)continue;
    options.sort((a,b)=>a.cost-b.cost||a.st.gate.localeCompare(b.st.gate));const pick=options[0],chain=[];
    for(let i=pick.i;i>=0;i=shortest.prev[i]){chain.push(jc157CampusWorld(...graph.nodes[i].p));if(i===st0.i)break;}chain.reverse();
-   const route=jc175GatePath([[A.x,A.z],[A.x+fx*12,A.z+fz*12],...chain,pick.lead,pick.park]);
-   if(route){const scenery=fleet?.children.find(m=>m.userData.gate===pick.st.gate&&m.userData.source==='SIMULATED_SCENERY_NOT_LIVE');if(scenery){scenery.visible=false;}
+   const route=jc175GatePath([[A.x,A.z],...(fromTaxi?[]:[[A.x+fx*12,A.z+fz*12]]),...chain,pick.lead,pick.park]);
+   if(route){l.gateWaitReason=null;for(const m of fleet?.children||[])if(m.userData.gate===pick.st.gate&&(m.userData.source==='SIMULATED_SCENERY_NOT_LIVE'||jc175GateFlightKey(m.userData.callsign||m.userData.flight||m.userData.flightRecord?.flight)===ownFlight))m.visible=false;
     return {gate:pick.st.gate,terminal:pick.st.terminal,gateSource:group.source,publishedGate:preferred?.gate||null,route,yaw:Math.atan2(pick.f.nx,pick.f.nz),park:pick.park,stand:pick.st};}
   }
   return null;
@@ -9905,6 +9934,11 @@ function jetTrafficSimulatedLandingPosition(a,now){
    if(plan){l.exitAlong=along;l.gatePlan=plan;break;}
   }
  }
+ if(l.airport==='WSSS'&&!l.parkedAt&&now>=(l.gateSyncNext||0)){
+  l.gateSyncNext=now+5000;jc175RequestArrivalGate(l,track.lastRadarAircraft||a);
+  const target=jc263Target(l,track.lastRadarAircraft||a,now);
+  if(jc263ReplanRequired(l,target)&&!Number.isFinite(l.gateTaxiStart)){l.gatePlan=null;l.exitPlanned=false;}
+ }
  if(l.airport==='WSSS'&&!l.gatePlan&&!l.exitPlanned&&seconds<l.before/l.speedMps+5){
   l.exitPlanned=true;
   const original=l.exitAlong;
@@ -9923,18 +9957,30 @@ function jetTrafficSimulatedLandingPosition(a,now){
  const len=Math.hypot(B.x-A.x,B.z-A.z)||1,fx=(B.x-A.x)/len,fz=(B.z-A.z)/len;
  let x=A.x,z=A.z,yaw=Math.atan2(-fx,-fz);
  if(p.stage==='SIMULATED TAXI OUT'){
-  if(!l.gatePlan&&now>=(l.nextGateAttempt||0)){l.nextGateAttempt=now+5000;jc175RequestArrivalGate(l,track.lastRadarAircraft||a);l.gatePlan=jc175ArrivalGatePlan(l,track.lastRadarAircraft||a,A,fx,fz);if(l.gatePlan){l.gateTaxiStart=now;if(l.holdPose){const points=l.gatePlan.route.points.slice(2);l.gatePlan.route=jc175GatePath([[l.holdPose.x,l.holdPose.z],...points])||l.gatePlan.route;}}}
+  if(!l.gatePlan&&now>=(l.nextGateAttempt||0)){l.nextGateAttempt=now+5000;jc175RequestArrivalGate(l,track.lastRadarAircraft||a);const hold=l.airport==='WSSS'?l.holdPose:null;l.gatePlan=jc175ArrivalGatePlan(l,track.lastRadarAircraft||a,hold||A,hold?-Math.sin(hold.yaw):fx,hold?-Math.cos(hold.yaw):fz,!!hold);if(l.gatePlan)l.gateTaxiStart=now;}
   if(l.gatePlan){
    if(!Number.isFinite(l.gateTaxiStart))l.gateTaxiStart=now;
-   const pose=jc175ArrivalTaxiPose(l.gatePlan,(now-l.gateTaxiStart)/1000);if(pose.done){l.parkedAt??=now;}x=pose.x;z=pose.z;y=.26;yaw=pose.yaw;
-   return {x,z,y,yaw,stage:pose.done?'SIMULATED PARKED AT GATE':'SIMULATED TAXI TO GATE',estimated:true,runway:l.runway,runwayBase:l.runwayBase,gate:l.gatePlan.gate,terminal:l.gatePlan.terminal,gateSource:l.gatePlan.gateSource||'SIMULATED AVAILABLE GATE',localLanding:true,localLandingDone:pose.done&&now-l.parkedAt>300000,ground:true,parked:pose.done,pitch:0,spoiler:0,reverse:0,speedKt:pose.speed};
+   let pose=l.gateRerouteHold||jc175ArrivalTaxiPose(l.gatePlan,(now-l.gateTaxiStart)/1000);
+   const desired=l.airport==='WSSS'?jc263Target(l,track.lastRadarAircraft||a,now):null;
+   if(jc263ReplanRequired(l,desired)||(l.gateRerouteHold&&desired?.gate)){
+    l.gateRerouteHold??={...pose,done:false,speed:0};pose=l.gateRerouteHold;
+    if(now>=(l.nextGateReplan||0)){
+     l.nextGateReplan=now+5000;
+     const plan=jc175ArrivalGatePlan(l,track.lastRadarAircraft||a,pose,-Math.sin(pose.yaw),-Math.cos(pose.yaw),true);
+     if(plan){l.gatePlan=plan;l.gateTaxiStart=now;delete l.gateRerouteHold;pose=jc175ArrivalTaxiPose(plan,0);}
+    }
+   }
+   if(desired?.gate===l.gatePlan.gate&&!l.gateRerouteHold){l.gatePlan.gateSource=desired.source;l.gatePlan.publishedGate=desired.gate;}
+   if(l.gateRerouteHold)return {x:pose.x,z:pose.z,y:.26,yaw:pose.yaw,stage:'SIM HOLD · '+(l.gateWaitReason||'GATE CHANGE'),estimated:true,runway:l.runway,runwayBase:l.runwayBase,gate:desired?.gate||null,terminal:desired?.terminal||null,gateSource:'PUBLISHED GATE · REROUTE PENDING',localLanding:true,ground:true,parked:false,pitch:0,spoiler:0,reverse:0,speedKt:0};
+   if(pose.done){l.parkedAt??=now;}x=pose.x;z=pose.z;y=.26;yaw=pose.yaw;
+   return {x,z,y,yaw,stage:pose.done?'SIMULATED PARKED AT '+l.gatePlan.gate:'SIMULATED TAXI TO '+l.gatePlan.gate,estimated:true,runway:l.runway,runwayBase:l.runwayBase,gate:l.gatePlan.gate,terminal:l.gatePlan.terminal,gateSource:l.gatePlan.gateSource||'SIMULATED AVAILABLE GATE',localLanding:true,localLandingDone:pose.done&&now-l.parkedAt>300000,ground:true,parked:pose.done,pitch:0,spoiler:0,reverse:0,speedKt:pose.speed};
   }
   // No reachable free gate: hold clear of the runway and retry instead of disappearing.
   const t=Math.min(14,Math.max(0,p.exitTime)),r=18,turn=Math.min(Math.PI/2,t*10*scale/r);
   const forward=r*Math.sin(turn),side=l.exitSide*(r*(1-Math.cos(turn))+Math.max(0,t*10*scale-r*Math.PI/2));
   x+=fx*forward-fz*side;z+=fz*forward+fx*side;
   yaw=Math.atan2(-(fx*Math.cos(turn)-fz*l.exitSide*Math.sin(turn)),-(fz*Math.cos(turn)+fx*l.exitSide*Math.sin(turn)));
-  p.stage='SIMULATED HOLD FOR GATE';p.speed=0;y=.26;l.holdPose={x,z};
+  p.stage='SIMULATED HOLD · '+(l.gateWaitReason||'FOR GATE');p.speed=0;y=.26;l.holdPose={x,z,yaw};
  }
  if(l.initialPose&&seconds<3){
   if(!l.captureCenter)l.captureCenter=jetTrafficLocalLandingPoint(l,-l.before);
@@ -9944,7 +9990,7 @@ function jetTrafficSimulatedLandingPosition(a,now){
   yaw+=((l.initialPose.yaw-yaw+3*Math.PI)%(2*Math.PI)-Math.PI)*blend;
  }
  return {x,z,y:Math.max(.09,y),yaw,stage:p.stage,estimated:true,runway:l.runway,runwayBase:l.runwayBase,
-  localLanding:true,localLandingDone:false,pitch:p.pitch,spoiler:p.spoiler,reverse:p.reverse,
+  localLanding:true,localLandingDone:false,gate:l.liveGate?.gate||null,terminal:l.liveGate?.terminal||null,gateSource:l.liveGate?'PUBLISHED GATE · NOT YET PARKED':null,pitch:p.pitch,spoiler:p.spoiler,reverse:p.reverse,
   simulatedCourse:jetTrafficGeoBearing(l.threshold,l.opposite),speedKt:p.speed*1.943844};
 }
 window.__jc175ArrivalGateStatus=()=>jc175ArrivalReservations(jetTrafficActiveAirport()).map(l=>({flight:l.callsign,gate:l.gatePlan.gate,terminal:l.gatePlan.terminal,parked:Number.isFinite(l.gateTaxiStart)&&jc175ArrivalTaxiPose(l.gatePlan,(Date.now()-l.gateTaxiStart)/1000).done,source:l.gatePlan.gateSource||'SIMULATED GATE ASSIGNMENT',publishedGate:l.gatePlan.publishedGate||null}));
@@ -13032,7 +13078,7 @@ function jc175SurfaceContacts(){
   if(!jcSurfaceGeoValid(geo)||!jcSurfaceGeoValid(ahead))return;
   seen.add(a.id);
   const onGround=!!(p.onGround??p.ground??(/ROLLOUT|TAXI|PARKED|HOLD|PUSHBACK|LINE UP|TAKEOFF ROLL/.test(p.stage||'')));
-  result.push({id:a.id,hex:a.id,callsign:a.callsign||a.name||a.id,type:a.type,airlineIata:a.airlineIata,lat:geo[0],lon:geo[1],x:p.x,z:p.z,yaw:p.yaw||0,altFt:onGround?0:Math.round(Math.max(0,p.y||0)*3.28084),heading:jetTrafficGeoBearing(geo,ahead),speedKt:Math.round(p.speedKt||0),onGround,groundAtAirport:onGround,groundAtChangi:onGround&&airport==='WSSS',nearAirport:airport,nearAirportName:airport,trafficPhase:onGround?'GROUND':kind==='ARRIVAL'?'DESCENDING':'CLIMBING',taxiing:onGround&&p.speedKt>3,stopped:onGround&&!(p.speedKt>3),groundState:p.stage,simulatedDeparture:true,simulatedKind:kind,observedContinuation:!!p.localDeparture,observedAt:jetTraffic.stableTracks.get(a.id)?.departureFixAt||jetTraffic.stableTracks.get(a.id)?.localLanding?.startedAt||null,departingBlue:kind==='DEPARTURE'&&/LINE UP|TAKEOFF ROLL|ROTATE|INITIAL CLIMB|CLIMB · GEAR UP/i.test(p.stage||''),simulationSource:'GAME SIMULATION · NOT ADS-B',gate,terminal,runway,gear:p.gear??1,km:jetTrafficGeoDistance(ref,geo)/1000,route:route?.points?.map(q=>inverse(...q))||null});
+  result.push({id:a.id,hex:a.id,callsign:a.callsign||a.name||a.id,type:a.type,airlineIata:a.airlineIata,lat:geo[0],lon:geo[1],x:p.x,z:p.z,yaw:p.yaw||0,altFt:onGround?0:Math.round(Math.max(0,p.y||0)*3.28084),heading:jetTrafficGeoBearing(geo,ahead),speedKt:Math.round(p.speedKt||0),onGround,groundAtAirport:onGround,groundAtChangi:onGround&&airport==='WSSS',nearAirport:airport,nearAirportName:airport,trafficPhase:onGround?'GROUND':kind==='ARRIVAL'?'DESCENDING':'CLIMBING',taxiing:onGround&&p.speedKt>3,stopped:onGround&&!(p.speedKt>3),groundState:p.stage,simulatedDeparture:true,simulatedKind:kind,observedContinuation:!!p.localDeparture,observedAt:jetTraffic.stableTracks.get(a.id)?.departureFixAt||jetTraffic.stableTracks.get(a.id)?.localLanding?.startedAt||null,departingBlue:kind==='DEPARTURE'&&/LINE UP|TAKEOFF ROLL|ROTATE|INITIAL CLIMB|CLIMB · GEAR UP/i.test(p.stage||''),simulationSource:'GAME SIMULATION · NOT ADS-B',gateSource:p.gateSource||null,gate,terminal,runway,gear:p.gear??1,km:jetTrafficGeoDistance(ref,geo)/1000,route:route?.points?.map(q=>inverse(...q))||null});
  }
  for(const i of (airport==='WSSS'?jc175Departure.items:jc175Vtbs.items))offer(i.a,i.pose,'DEPARTURE',i.plan.gate,i.plan.terminal,i.plan.runway,i.pose?.stage==='SIM LINE UP'?i.plan.lineup:i.plan.taxi);
  for(const i of jc175OwnedItems())offer(i.a,{...i.pose,localDeparture:!!i.observed},'DEPARTURE',i.plan.gate,i.plan.terminal,i.plan.runway,i.pose?.stage==='SIM LINE UP'?i.plan.lineup:null);
@@ -23759,12 +23805,12 @@ for(const t of ['pointerdown','pointerup','click','touchstart','touchend'])root.
 window.addEventListener('resize',()=>sync(true));document.addEventListener('jc175-mcdu-layout',()=>sync(true));setInterval(sync,350);sync(true);
 })();
 </script>
-<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v262 · CHANGI MULTI-LEVEL TERMINALS</div><script>
+<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v263 · CHANGI LIVE GATES</div><script>
   setInterval(function(){
    const el=document.getElementById('jc175-directed-build');
    const d=window.__jc175GroundRenderHealth?.();
    if(!el||!d)return;
-   el.textContent='v262 · CHANGI MULTI-LEVEL TERMINALS'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
+   el.textContent='v263 · CHANGI LIVE GATES'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
    const q=window.__jc175QueueV8Health?.();if(q)el.textContent+=' · SIM QUEUE '+q.active+' · RWY '+q.runway+' · '+q.status+(q.error?' · ERR '+q.error:'');
    const owned=window.__jc175AutonomousStatus?.();if(owned)el.textContent+=' · AUTO '+owned.aircraft.length+' · COMPLETED '+owned.completed;
    el.title=d.lastError||'Observed ground contacts received by the game / rendered aircraft / camera-visible contacts. Off-screen models remain in the scene.';
