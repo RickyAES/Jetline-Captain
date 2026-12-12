@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v263 · Changi Live Gates</title>
+  <title>Jetline Captain v265 · Global Apron Activity</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
   <style>
@@ -238,7 +238,34 @@
 #radarPanel .radarRadar{width:min(100%,72dvh);height:auto;aspect-ratio:1/1;max-height:none;min-height:0;justify-self:center;align-self:start}
 #radarPanel.jc-radar-expanded .radarRadar{width:min(100%,82dvh);height:auto}
 @media(max-width:650px){#radarPanel .radarRadar,#radarPanel.jc-radar-expanded .radarRadar{width:100%;height:auto}}
-</style><style>#jc137AirportChart[hidden]{display:none!important}</style><script src="pilot-studio-assets.js?v=150"></script></head>
+</style><style>#jc137AirportChart[hidden]{display:none!important}</style><script src="pilot-studio-assets.js?v=150"></script><style id="jc264-mobile-performance">
+@media(max-width:650px), (pointer:coarse) and (max-height:600px) {
+#radarShade,#routeShade,#shade{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#071426f5!important}
+#radarPanel,#routeShade>section{box-shadow:none!important}
+#radarList .radarPlane{content-visibility:auto;contain-intrinsic-size:auto 124px}
+}
+</style>
+<script id="jc264-higgsfield-visits">
+(()=>{if(location.hostname!=='jetlinecaptain.higgsfield.app'||window.__jc264VisitTracker)return;
+window.__jc264VisitTracker=true;
+const makeId=()=>{try{return crypto.randomUUID().replace(/-/g,'')}catch{return String(Date.now())+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}};
+const stored=(area,key)=>{try{const store=window[area];let v=store.getItem(key);if(!/^[a-zA-Z0-9_-]{12,64}$/.test(v||'')){v=makeId();store.setItem(key,v)}return v}catch{return makeId()}};
+const visitor=stored('localStorage','jetline.stats.visitor.v1'),session=stored('sessionStorage','jetline.stats.session.v1');
+const endpoint='https://jetlinecaptain.vercel.app/api/jetline-stats';
+let lastPing=0;
+function emit(type){
+ const event={event_uid:makeId(),type,visitor_id:visitor,session_id:session,source:'higgsfield'};
+ const payload=JSON.stringify(event),opts={method:'POST',headers:{'Content-Type':'application/json'},body:payload,credentials:'omit',keepalive:true};
+ // Central analytics is authoritative. Local metrics count this page separately,
+ // without mirroring a second copy of the event.
+ fetch('/api/jetline-stats',{...opts,body:JSON.stringify({id:visitor,event:type==='page_view'?'view':'heartbeat',centralDirect:true})}).catch(()=>{});
+ fetch('/api/jetline-flight-event',opts).then(r=>{if(r.status!==202)throw Error('analytics proxy HTTP '+r.status)}).catch(()=>fetch(endpoint,{...opts,mode:'cors'})).catch(()=>{});
+}
+function ping(){if(!document.hidden&&Date.now()-lastPing>=55000){lastPing=Date.now();emit('session_ping')}}
+emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventListener('visibilitychange',ping);
+})();
+</script>
+</head>
 <body>
   <header id="bar">
     <div class="left">
@@ -1468,7 +1495,7 @@
     const selected=flights.find(p=>(p.hex||p.callsign)===radarSelected);
     for(const flight of (selected?[selected,...flights.filter(p=>p!==selected)]:flights)){
       if(flight.simulatedDeparture)continue;
-      if(examined++>=16)break;
+      if(examined++>=(jc264Mobile()?5:16))break;
       const key=flightRouteKey(flight);
       if(!/^[A-Z]{2,4}[0-9][A-Z0-9]{0,5}$/.test(key))continue;
       const saved=flightRouteCache.get(key);if(saved&&(!saved.expires||saved.expires>Date.now())||flightRoutePending.has(key))continue;
@@ -1565,8 +1592,10 @@ function jc2552MergeRadar(raw,scene,stamp,now){
     const place=a?.municipality&&a.municipality!==a.name?' · '+a.municipality:'';
     return `${a?.name||code} (${code}${tag})${place}`;
   }
+  let jc264RadarOptionsKey="";
   function rebuildAirportOptions(){
     const sel=$('radarAirport'),search=String($('radarAirportSearch').value||'').trim().toLowerCase();
+    const key=Object.keys(airports).length+'|'+search+'|'+radarAirport+'|'+worldAirportsStatus;if(jc264Mobile()&&key===jc264RadarOptionsKey&&sel.options.length)return;jc264RadarOptionsKey=key;
     sel.replaceChildren();
     const matching=Object.entries(airports).filter(([code,a])=>!search||(`${code} ${a?.name||''} ${a?.municipality||''} ${a?.iata||''} ${a?.country||''}`).toLowerCase().includes(search));
     const sortAlpha=(x,y)=>String(x[1]?.name||x[0]).localeCompare(String(y[1]?.name||y[0]))||x[0].localeCompare(y[0]);
@@ -1757,7 +1786,7 @@ function jc2552MergeRadar(raw,scene,stamp,now){
     })();
     return airportDirectoryPromise;
   }
-  $('radarAirportSearch').addEventListener('input',rebuildAirportOptions);
+  let jc264RadarSearchTimer=0;$('radarAirportSearch').addEventListener('input',()=>{clearTimeout(jc264RadarSearchTimer);jc264RadarSearchTimer=setTimeout(rebuildAirportOptions,jc264Mobile()?250:0)});
 
 const radarStatus=(message,error=false)=>{
   $('radarStatus').textContent=message;
@@ -1958,17 +1987,20 @@ function drawAircraftTrail(ctx,p,g,now){
     const selectedLabel=$('radarSelectedEta');
     if(selected&&selectedLabel)selectedLabel.textContent=airportETA(selected).short;
   }
+  function jc264Mobile(){return innerWidth<=650||(matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=600);}
+  window.__jc264Covered=()=>jc264Mobile()&&($('radarShade').classList.contains('show')||$('routeShade').classList.contains('show'));
+  let jc264DrawAt=-Infinity,jc264DrawTimer=0,jc264ListAt=-Infinity,jc264ListTimer=0,jc264ListLimit=60;
   function radarFrame(now){
     if(!radarOpenState)return;
-    if(document.visibilityState==='visible' && now-radarLastPaint>33){
+    if(document.visibilityState==='visible' && now-radarLastPaint>(jc264Mobile()?200:33)){
       radarLastPaint=now;
       drawRadar();
     }
-    if(now-radarLastEtaUpdate>1000){radarLastEtaUpdate=now;updateRadarArrivalEstimates();}
+    if(now-radarLastEtaUpdate>(jc264Mobile()?3000:1000)){radarLastEtaUpdate=now;updateRadarArrivalEstimates();}
     radarAnim=requestAnimationFrame(radarFrame);
   }
   function openRadar(){
-    closeModal();radarOpenState=true;
+    closeModal();radarOpenState=true;jc264ListLimit=60;
     const activeFlightAirport=taxiFlightAirport();
     if(activeFlightAirport&&airports[activeFlightAirport.code]&&!radarManualAirport){
       radarAirport=activeFlightAirport.code;
@@ -1992,11 +2024,11 @@ function drawAircraftTrail(ctx,p,g,now){
     // Request every second, without overlapping reads; interpolate at up to 30 fps.
     clearInterval(radarPoll);radarPoll=setInterval(()=>{
       if(document.visibilityState==='visible'&&radarOpenState&&!radarBusy&&
-        Date.now()-jc178LastRequestMs>=950&&Date.now()-radarLastFailMs>=9000)loadRadar();
+        Date.now()-jc178LastRequestMs>=(jc264Mobile()?5000:950)&&Date.now()-radarLastFailMs>=9000)loadRadar();
     },1000);
   }
   function closeRadar(){
-    radarOpenState=false;jcGlobe.show(false);radarRequestId++;
+    radarOpenState=false;jcGlobe.show(false);radarRequestId++;clearTimeout(jc264DrawTimer);clearTimeout(jc264ListTimer);jc264DrawTimer=jc264ListTimer=0;
     $('radarShade').classList.remove('show');
     $('radarShade').setAttribute('aria-hidden','true');
     clearInterval(radarPoll);radarPoll=null;
@@ -2084,7 +2116,7 @@ function drawAircraftTrail(ctx,p,g,now){
     let jc154ShowTrail=true;
     $('jc154TrailToggle').onclick=()=>{jc154ShowTrail=!jc154ShowTrail;$('jc154TrailToggle').setAttribute('aria-pressed',String(jc154ShowTrail));dirty=true;};
     function render(now){
-      if(!active)return;raf=requestAnimationFrame(render);if(now-lastPaint<80&&!dirty)return;lastPaint=now;
+      if(!active)return;raf=requestAnimationFrame(render);if(document.hidden||now-lastPaint<(jc264Mobile()?250:80)&&(!dirty||jc264Mobile()))return;lastPaint=now;
       const d=data();lastData=d;const k=d.dep+'>'+d.arr;
       if(k!==key){key=k;fit(d);}
       if(follow&&d.plane){if(Math.abs(lat-d.plane[0])>(mode==="street"?.000001:.12)||Math.abs(wrap(lon-d.plane[1]))>(mode==="street"?.000001:.12)){[lat,lon]=d.plane;dirty=true;}}
@@ -2269,7 +2301,7 @@ function drawAircraftTrail(ctx,p,g,now){
     const bounds=radarCanvas.getBoundingClientRect();
     const width=Math.max(200,Math.floor(bounds.width||480));
     const height=Math.max(200,Math.floor(bounds.height||480));
-    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const dpr=Math.min(window.devicePixelRatio||1,jc264Mobile()?1:2);
     const pw=Math.round(width*dpr),ph=Math.round(height*dpr);
     if(radarCanvas.width!==pw||radarCanvas.height!==ph){radarCanvas.width=pw;radarCanvas.height=ph;}
     const cx=width/2,cy=height/2,R=Math.min(width,height)*.47;
@@ -2323,6 +2355,13 @@ function jc175DrawMappedSurface(ctx,g){
  ctx.restore();
 }
 function drawRadar(){
+  if(!radarOpenState||document.hidden)return;
+  if(jc264Mobile()){
+    const wait=180-(performance.now()-jc264DrawAt);
+    if(wait>0){if(!jc264DrawTimer)jc264DrawTimer=setTimeout(()=>{jc264DrawTimer=0;drawRadar()},wait);return;}
+    jc264DrawAt=performance.now();
+    if(jc264DrawTimer){clearTimeout(jc264DrawTimer);jc264DrawTimer=0;}
+  }
   if($('radarPanel').classList.contains('jc-globe-mode'))return;
   const g=radarGeometry(),ctx=radarCanvas.getContext('2d');if(!ctx)return;
   ctx.setTransform(g.dpr,0,0,g.dpr,0,0);
@@ -2532,6 +2571,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     }
   }
   function renderRadar(){
+    if(!radarOpenState||document.hidden)return;
+    if(jc264Mobile()){
+      const wait=650-(performance.now()-jc264ListAt);
+      if(wait>0){if(!jc264ListTimer)jc264ListTimer=setTimeout(()=>{jc264ListTimer=0;renderRadar()},wait);return;}
+      jc264ListAt=performance.now();
+      if(jc264ListTimer){clearTimeout(jc264ListTimer);jc264ListTimer=0;}
+    }
     updateGameRadarMatch();
     showChangiRunwayActivity();
     const flights=radarFlights();
@@ -2566,13 +2612,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
           :`NO VERIFIED CHANGI TAXIWAY POSITIONS in this ADS-B update. ${missing} ground broadcasts lack usable coordinates. ${activityMode?'Showing nearby approach/departure aircraft in cyan instead — these are NOT taxiing.':'Choose Changi airport activity to see nearby approach/departure aircraft.'}`;
       }
     }
-    const list=$('radarList');list.replaceChildren();
+    const list=$('radarList'),oldScroll=list.scrollTop;list.replaceChildren();
     if(!flights.length){
       const empty=document.createElement('p');empty.style.padding='12px';
       empty.textContent=radarData?(sgMode?'No positioned aircraft matching this Singapore filter at this moment. Ground receiver coverage is incomplete; try Singapore all activity or zoom out.':taxiMode?'No verified Changi ground positions in this feed. Choose Changi airport activity for real nearby airborne aircraft.':activityMode?'No confirmed ground aircraft or nearby low-altitude aircraft in this 10 km view; try All detected aircraft and zoom out.':('No '+($('radarFilter').value==='SIA'?'Singapore Airlines flights':'aircraft')+` currently reported in the selected ${radarScale} km range.`)):'No live aircraft positions available.';
       list.appendChild(empty);
     }
-    for(const p of flights){
+    for(const p of (jc264Mobile()?flights.slice(0,jc264ListLimit):flights)){
       const b=document.createElement('button');b.type='button';b.className='radarPlane'+((p.hex||p.callsign)===radarSelected?' selected':'');
       b.dataset.flightKey=p.hex||p.callsign||'';
       const name=document.createElement('strong');name.textContent=planeFlightNo(p);
@@ -2600,6 +2646,8 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       b.onclick=()=>selectRadarPlane(p);
       list.appendChild(b);
     }
+    if(jc264Mobile()&&flights.length>jc264ListLimit){const more=document.createElement('button');more.type='button';more.className='pill';more.textContent='Show more flights ('+Math.min(jc264ListLimit,flights.length)+' / '+flights.length+')';more.onclick=()=>{jc264ListLimit+=60;jc264ListAt=-Infinity;renderRadar()};list.appendChild(more);}
+    list.scrollTop=oldScroll;
     const detail=$('radarDetail');detail.replaceChildren();
     const selected=flights.find(p=>(p.hex||p.callsign)===radarSelected);
     let assigned=null;if(selected&&!selected.simulatedDeparture)try{assigned=(frame.contentWindow?.__jc261ArrivalGateStatus?.()||[]).find(r=>String(r.flight||'').replace(/[^A-Z0-9]/gi,'').toUpperCase()===String(planeFlightNo(selected)||'').replace(/[^A-Z0-9]/gi,'').toUpperCase()||String(r.flight||'').toUpperCase()===String(selected.callsign||'').toUpperCase());}catch(_){}
@@ -2647,7 +2695,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     // Automatically enrich the currently visible aircraft so the nearby-flight list can
     // show departure/arrival details without requiring one-by-one clicks. Cached results
     // prevent duplicate requests during the same session.
-    queueFlightSchedules(flights.slice(0,12));
+    queueFlightSchedules(flights.slice(0,jc264Mobile()?4:12));
     drawRadar();
     queueFlightRoutes(flights);
   }
@@ -2956,7 +3004,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=263'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=265'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
@@ -2988,9 +3036,11 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     return (code+' '+(a?.name||'')+' '+(a?.municipality||'')+' '+(a?.iata||'')+' '+(a?.country||''))
       .toLowerCase().includes(query);
   }
+  const jc264RouteOptionsKeys={};
   function routeOptions(side){
     const select=$('route'+side+'Options'),query=String($('route'+side+'Search').value||'').trim().toLowerCase();
     const current=routeDraft[side==='Dep'?'dep':'arr'];
+    const key=Object.keys(airports).length+'|'+query+'|'+current;if(jc264Mobile()&&jc264RouteOptionsKeys[side]===key&&select.options.length)return;jc264RouteOptionsKeys[side]=key;
     const entries=Object.entries(airports).filter(([code,a])=>code!=='SGALL'&&code!=='VNLK'&&
       /^[A-Z0-9]{4}$/.test(code)&&Number.isFinite(Number(a?.lat))&&Number.isFinite(Number(a?.lon))&&routeMatches(code,a,query));
     if(!query)entries.sort((x,y)=>(x[0]===current?-1:y[0]===current?1:0)||
@@ -3030,7 +3080,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     $('routeDepSearch').value='';$('routeArrSearch').value='';
     $('routeShade').classList.add('show');$('routeShade').setAttribute('aria-hidden','false');
     routeFeedback('Loading shared airport directory…');
-    await loadRadarAirports();routeRender();jc137ChartSync();
+    await loadRadarAirports();if(jc264Mobile())await new Promise(resolve=>setTimeout(resolve,35));if(!routeOpen)return;routeRender();jc137ChartSync();
     routeFeedback('Search by ICAO, airport name, city or country.');
   }
   function routeClosePicker(){routeOpen=false;$('routeShade').classList.remove('show');$('routeShade').setAttribute('aria-hidden','true')}
@@ -3122,7 +3172,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   $('routeClose').onclick=routeClosePicker;
   $('routeShade').addEventListener('pointerdown',e=>{if(e.target===$('routeShade'))routeClosePicker()});
   for(const side of ['Dep','Arr']){
-    $('route'+side+'Search').addEventListener('input',()=>routeOptions(side));
+    let jc264SearchTimer=0;$('route'+side+'Search').addEventListener('input',()=>{clearTimeout(jc264SearchTimer);jc264SearchTimer=setTimeout(()=>routeOptions(side),jc264Mobile()?250:0)});
     $('route'+side+'Options').addEventListener('change',e=>{
       routeDraft[side==='Dep'?'dep':'arr']=e.target.value;
       routeRender();routeFeedback('Selected '+e.target.value+'. Apply to update the flight.');
