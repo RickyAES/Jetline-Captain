@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v269 · Live Radar</title>
+  <title>Jetline Captain v270 · Arrival Gates</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc269-receiver">
@@ -218,6 +218,20 @@ window.__jc269Radar={request,normalize,fresh,enabled:()=>personal,
     #radarAirport,#radarFilter{width:100%;color:#f2fbff;background:#0b1c38;border:1px solid #3d7298;border-radius:8px;padding:9px}
     #radarRefresh{background:#146185;border:1px solid #43c5f0;color:#fff;border-radius:9px;padding:10px 12px;font-weight:800;white-space:nowrap}
     #radarStatus{font-size:12px;color:#b0cce4;line-height:1.5;margin:5px 0 9px;min-height:18px}
+#jc270Dock{border:1px solid #35657d;background:#071c2e;color:#c6eafa;border-radius:10px;font:12px/1.4 system-ui;margin:6px 0 9px}
+#jc270Dock[hidden],#radarPanel.jc-globe-mode #jc270Dock{display:none}
+#jc270Dock summary{cursor:pointer;padding:10px 11px;font-weight:800;color:#97ece1;overflow-wrap:anywhere}
+#jc270Body{padding:0 10px 10px}
+#jc270Body small{display:block;font-size:11px;color:#9abace;margin-top:6px}
+.jc270Row{display:flex;flex-wrap:wrap;gap:6px;margin:1px 0 8px}
+#jc270Dock .jc270Row>*{box-sizing:border-box;min-width:0;margin:0;min-height:38px;border:1px solid #386783;background:#102d47;color:#dcf2ff;font:600 13px system-ui;border-radius:7px;padding:6px 10px}
+#jc270Dock #jc270Input{flex:1 1 68px;max-width:140px;text-transform:uppercase;font-size:16px}
+#jc270Dock #jc270Select{flex:2 1 220px;max-width:100%}
+#jc270Dock button{cursor:pointer}
+#jc270Dock #jc270Set{background:#68decb;color:#032430}
+#jc270Dock button:disabled{opacity:.5}
+#jc270Feedback{color:#ffd18c;margin-top:3px}
+@media(max-width:620px){#jc270Dock #jc270Select{flex-basis:100%;font-size:16px}#jc270Dock #jc270Input{max-width:none}}
     #radarStatus.error{color:#ffca9b}
     .radarContent{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);gap:12px}
 
@@ -444,7 +458,7 @@ emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventL
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v269</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v270</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -652,6 +666,20 @@ emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventL
 <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input id="jc269Backup" type="checkbox" style="width:17px;height:17px;accent-color:#41ccab">Personal backup</label>
 <span><a href="https://adsb.fi/" target="_blank" rel="noopener noreferrer" style="color:#72e2da">adsb.fi</a> · Personal, non-commercial use only</span></div>
 <div id="radarStatus" role="status">Select an airport to request real aircraft positions.</div>
+<details id="jc270Dock" hidden>
+ <summary><span id="jc270Heading">Arrival gates</span></summary>
+ <div id="jc270Body">
+  <div class="jc270Row">
+   <select id="jc270Select" aria-label="Arrival to manage"></select>
+   <input id="jc270Input" aria-label="Gate number" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="Gate">
+   <button type="button" id="jc270Set">Assign</button>
+   <button type="button" id="jc270Auto">Auto</button>
+  </div>
+  <div id="jc270Description"></div>
+  <div id="jc270Feedback" role="status"></div>
+  <small>Auto uses the reported gate when available. Estimated stands and taxi movements are simulated. A manual assignment applies to this arrival only.</small>
+ </div>
+</details>
       <section id="jcChangiRunways" aria-label="Changi three runway estimated live activity" style="display:none;margin:7px 0 11px;padding:7px 9px;border:1px solid #347e96;border-radius:10px;background:#071a30e8">
         <div style="font:850 12px system-ui;color:#8ce9f5;margin-bottom:6px">CHANGI · 02L/20R | 02C/20C | 02R/20L · LIVE TRACK ESTIMATES</div>
         <div id="jcChangiRunwayRows" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>
@@ -1315,6 +1343,7 @@ emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventL
           const data=await res.json().catch(()=>null);
           if(!res.ok)throw new Error(data?.error||'Schedule lookup failed');
           flightScheduleCache.set(callsign,data||{status:'unavailable'});
+          try{frame.contentWindow?.__jc270Gates?.details(callsign,data);}catch(_){}
         })
         .catch(e=>{
           console.warn('Schedule lookup',callsign,e);
@@ -2650,7 +2679,10 @@ function drawRadar(){
   if(geoFailed){ctx.textAlign='center';ctx.fillStyle='#ffcd8c';ctx.font='11px system-ui';ctx.fillText('COASTLINE DATA MISSING · upload radar-coastlines.json',g.cx,g.cy+g.R*.43)}
   if(!radarData){ctx.textAlign='center';ctx.fillStyle='#b5d4e4';ctx.font='13px system-ui';ctx.fillText('NO VERIFIED LIVE POSITIONS',g.cx,g.cy+g.R*.58)}
 }
-function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.simulatedDeparture)queueFlightSchedules([p]);renderRadar()}
+function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.simulatedDeparture){
+    queueFlightSchedules([p]);
+    try{frame.contentWindow?.__jc270Gates?.peek(radarAirport==='SGALL'?'WSSS':radarAirport,p);}catch(_){}
+  }renderRadar()}
   function updateGameRadarMatch(){
     const el=$('radarGameMatch');if(!el)return;
     const info=gameInfo(), hold=info?.runwaySignal;
@@ -2716,6 +2748,65 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
       rows.appendChild(box);
     }
   }
+  // The arrival strip is independent of the live contacts list. The latter
+  // may drop an ADS-B marker before a simulated taxi-in finishes.
+  let jc270Rows=[],jc270Focus='',jc270Choice='',jc270List='';
+  function jc270GateLabel(r){
+    if(!r)return 'Awaiting arrival';
+    const address=[r.terminal,r.gate].filter(Boolean).join(' / ');
+    return [r.flight||r.callsign,address,r.kind,r.mapped?r.reason:'Outside map'].filter(Boolean).join(' · ');
+  }
+  function jc270Refresh(selected){
+    const dock=$('jc270Dock'),picker=$('jc270Select');
+    const code=radarAirport==='SGALL'?'WSSS':radarAirport;
+    let service;
+    try{service=frame.contentWindow?.__jc270Gates;}catch(_){}
+    if(!service||!code||!/^[A-Z]{4}$/.test(code)){dock.hidden=true;return null;}
+    const rows=service.rows(code);
+    const id=selected?.hex||selected?.id||selected?.callsign;
+    const eligible=id&&selected.callsign&&!selected.radarOnly&&(!selected.simulatedDeparture||selected.simulatedKind==='ARRIVAL');
+    let sel=eligible?rows.find(r=>String(r.id).toLowerCase()===String(id).toLowerCase()):null;
+    if(!sel&&eligible&&!selected.simulatedDeparture&&!selected.onGround&&selected.trafficPhase!=='CLIMBING'){
+      sel=service.inspect(code,id,selected.callsign,selected.registration);
+      if(sel.reported||sel.manual||selected.trafficPhase==='DESCENDING')rows.unshift(sel);
+      else sel=null;
+    }
+    jc270Rows=rows;dock.hidden=!rows.length;
+    if(dock.hidden){jc270Focus='';return null;}
+    const itemKey=r=>[code,r.id,r.flight].join('/');
+    const focus=sel?itemKey(sel):'';
+    if(focus&&focus!==jc270Focus)jc270Choice=focus;
+    jc270Focus=focus;
+    const current=rows.find(r=>itemKey(r)===jc270Choice)||rows[0];
+    const signature=rows.map(r=>itemKey(r)+' '+(r.gate||'')).join('|');
+    if(signature!==jc270List){
+      jc270List=signature;picker.replaceChildren();
+      for(const r of rows){const opt=document.createElement('option');opt.value=itemKey(r);opt.textContent=[r.flight,r.gate].filter(Boolean).join(' · ');picker.appendChild(opt);}
+    }
+    jc270Choice=itemKey(current);
+    if(dock.dataset.target!==jc270Choice){$('jc270Input').value='';$('jc270Feedback').textContent='';dock.dataset.target=jc270Choice;}
+    picker.value=jc270Choice;
+    const label=jc270GateLabel(current);
+    $('jc270Heading').textContent=code+' arrivals · '+label+(rows.length>1?'  +'+(rows.length-1):'');
+    $('jc270Description').textContent=label+(current.age!=null?' · '+(current.reported?'Gate '+current.reported:'Terminal')+' · Checked '+(current.age===0?'just now':current.age+' min ago'):'')+(current.mapped?'':' · Choose a mapped gate to continue.');
+    $('jc270Input').disabled=$('jc270Set').disabled=current.parked;
+    $('jc270Auto').disabled=current.parked||!current.manual;
+    return sel;
+  }
+  function jc270SelectedFlight(){return radarFlights().find(p=>(p.hex||p.callsign)===radarSelected);}
+  function jc270Assign(auto){
+    const row=jc270Rows.find(r=>[r.airport,r.id,r.flight].join('/')===jc270Choice);
+    if(!row)return;
+    const value=$('jc270Input').value.trim();
+    const error=frame.contentWindow?.__jc270Gates?.set(row.airport,row.id,row.callsign,auto?null:value);
+    $('jc270Feedback').textContent=error|| (auto?'Automatic routing restored.':'Manual gate assigned for this arrival.');
+    if(!error){$('jc270Input').value='';jc270Refresh(jc270SelectedFlight());}
+  }
+  $('jc270Select').addEventListener('change',e=>{jc270Choice=e.target.value;jc270Refresh(jc270SelectedFlight());});
+  $('jc270Set').addEventListener('click',()=>jc270Assign(false));
+  $('jc270Auto').addEventListener('click',()=>jc270Assign(true));
+  $('jc270Input').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();jc270Assign(false);}});
+  setInterval(()=>{if(radarOpenState&&!document.hidden)jc270Refresh(jc270SelectedFlight());},2000);
   function renderRadar(){
     if(!radarOpenState||document.hidden)return;
     if(jc264Mobile()){
@@ -2796,13 +2887,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
     list.scrollTop=oldScroll;
     const detail=$('radarDetail');detail.replaceChildren();
     const selected=flights.find(p=>(p.hex||p.callsign)===radarSelected);
-    let assigned=null;if(selected&&!selected.simulatedDeparture)try{assigned=(frame.contentWindow?.__jc261ArrivalGateStatus?.()||[]).find(r=>String(r.flight||'').replace(/[^A-Z0-9]/gi,'').toUpperCase()===String(planeFlightNo(selected)||'').replace(/[^A-Z0-9]/gi,'').toUpperCase()||String(r.flight||'').toUpperCase()===String(selected.callsign||'').toUpperCase());}catch(_){}
+    const assigned=jc270Refresh(selected);
     if(selected){
-      const entries=selected.simulatedDeparture?[['Flight',planeFlightNo(selected)],['Source','Game simulation · not ADS-B'],['Terminal / gate',selected.terminal+' / '+selected.gate],['Gate assignment source',selected.gateSource||'SIMULATED / NOT VERIFIED'],['Runway',selected.runway],['Stage',selected.groundState],['Altitude',selected.altFt+' ft'],['Ground speed',selected.speedKt+' kt'],['Track',Math.round(selected.heading)+'°'],['Gear',selected.gear<.01?'UP':'DOWN / RETRACTING']]:[
+      const entries=selected.simulatedDeparture?[['Flight',planeFlightNo(selected)],['Source','Game simulation · not ADS-B'],['Terminal / gate',assigned?jc270GateLabel(assigned):[selected.terminal,selected.gate].filter(Boolean).join(' / ')||'Checking gate'],['Gate assignment source',assigned?.kind||selected.gateSource||'SIMULATED / NOT VERIFIED'],['Runway',selected.runway],['Stage',selected.groundState],['Altitude',selected.altFt+' ft'],['Ground speed',selected.speedKt+' kt'],['Track',Math.round(selected.heading)+'°'],['Gear',selected.gear<.01?'UP':'DOWN / RETRACTING']]:[
         ['Flight',planeFlightNo(selected)],
         ['Route',planeRoute(selected)],
         ['Origin',planeOrigin(selected)],
-        ['Destination',planeDestination(selected)],['Published arrival gate',assigned?.publishedGate||'Not available'],['Simulated gate routing',assigned?.gate?assigned.gate+' · '+assigned.source:'Not assigned'],
+        ['Destination',planeDestination(selected)],['Reported arrival gate',assigned?.reported||'Not available'],['Arrival routing',assigned?jc270GateLabel(assigned):'Awaiting arrival'],
         ['Aircraft',planeType(selected)],
         ['Nearby airfield (inferred)',selected.nearAirportName?`${selected.nearAirportName} (${selected.nearAirport})`:'Not known'],
         ['Estimated runway track',radarAirport==='WSSS'?(changiRunwayEstimate(selected)?.designation||'Unassigned'):'Not available'],
@@ -3150,7 +3241,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=269'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=270'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
