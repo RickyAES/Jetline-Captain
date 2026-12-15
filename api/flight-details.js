@@ -22,7 +22,7 @@ module.exports=async function handler(req,res){
   res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='GET')return res.status(405).json({error:'GET only'});
   const callsign=txt(req.query?.callsign,14).toUpperCase();
-  if(!/^[A-Z]{2,4}[0-9][A-Z0-9]{0,5}$/.test(callsign))return res.status(400).json({error:'Invalid flight callsign'});
+  if(!/^(?:[A-Z]{3,4}|[A-Z0-9]{2})[0-9][A-Z0-9]{0,5}$/.test(callsign))return res.status(400).json({error:'Invalid flight callsign'});
   const key=process.env.FLIGHTAWARE_AEROAPI_KEY;
   if(!key){
     res.setHeader('Cache-Control','public, s-maxage=300');
@@ -57,7 +57,22 @@ module.exports=async function handler(req,res){
       return res.status(200).json({callsign,status:'not_found',source:'FlightAware AeroAPI',note:'No flight match within 30 hours.'});
     }
     const fields=['scheduled_out','estimated_out','actual_out','scheduled_off','estimated_off','actual_off','scheduled_in','estimated_in','actual_in','scheduled_on','estimated_on','actual_on'];
-    const result={callsign,status:'found',source:'FlightAware AeroAPI',origin:airportCode(chosen.origin),destination:airportCode(chosen.destination),flightId:txt(chosen.fa_flight_id,80),flightStatus:txt(chosen.status,80),retrievedAt:new Date(now).toISOString()};
+    // Keep the schedule response compatible. Supply separate operating legs
+    // so a previous/next flight with this number cannot assign its gate here.
+    function leg(f){
+      const row={
+        ident:txt(f.ident,16),ident_icao:txt(f.ident_icao,16),ident_iata:txt(f.ident_iata,16),
+        registration:txt(f.registration,18),destination:airportCode(f.destination),
+        destinationIcao:txt(f.destination?.code_icao,4),destinationIata:txt(f.destination?.code_iata,3),
+        flightStatus:f.cancelled?'Cancelled':f.diverted?'Diverted':txt(f.status,80),
+        arrivalGate:txt(f.gate_destination,16),arrivalTerminal:txt(f.terminal_destination,32),
+        flightId:txt(f.fa_flight_id,80)
+      };
+      for(const k of fields)row[k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase())]=time(f[k]);
+      return row;
+    }
+    const arrivals=nearby.slice(0,12).map(leg);
+    const result={...arrivals[0],arrivals,callsign,status:'found',source:'FlightAware AeroAPI',origin:airportCode(chosen.origin),destination:airportCode(chosen.destination),flightId:txt(chosen.fa_flight_id,80),retrievedAt:new Date(now).toISOString()};
     for(const k of fields){const out=k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());result[out]=time(chosen[k]);}
     res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=120');
     return res.status(200).json(result);
@@ -66,3 +81,4 @@ module.exports=async function handler(req,res){
     return res.status(503).json({error:e?.name==='AbortError'?'Flight status request timed out':'Flight status temporarily unavailable'});
   }finally{clearTimeout(timer)}
 };
+
