@@ -6,7 +6,8 @@ module.exports=async function handler(req,res){
  if(!Object.prototype.hasOwnProperty.call(AIRPORTS,airport))return res.status(400).json({error:'UNSUPPORTED_AIRPORT',supported:Object.keys(AIRPORTS)});
  try{
   const snapshot=await fetchAirport(airport);
-  res.setHeader('Cache-Control','public, s-maxage=35, stale-while-revalidate=15');
+  res.setHeader('Cache-Control','public, max-age=0, s-maxage=24, must-revalidate');
   return res.status(200).json(snapshot);
  }catch(err){return errorResponse(res,err)}
 };
+

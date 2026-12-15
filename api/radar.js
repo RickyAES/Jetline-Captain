@@ -2,7 +2,8 @@
 // Endpoint: /api/radar?airport=WSSS or /api/radar?airport=EGLL&lat=...&lon=...
 'use strict';
 const AIRPORTS = require('../airports.json');
-const SOURCE='https://api.adsb.lol';
+const feed=require('../lib/radar-feed');
+const legacy=require('../lib/adsb');
 // Runway geometry: CAAS AIP. This is a display-only synthetic grouping,
 // not an operational airport or a source of ATC clearances.
 const SG_AIRFIELDS={
@@ -18,6 +19,8 @@ function distanceKm(lat1,lon1,lat2,lon2){
   return 12742*Math.asin(Math.min(1,Math.sqrt(a)));
 }
 module.exports=async function handler(req,res){
+  res.setHeader('Access-Control-Allow-Origin','https://jetlinecaptain.higgsfield.app');
+  res.setHeader('Access-Control-Expose-Headers','Retry-After');
   res.setHeader('Content-Type','application/json; charset=utf-8');
   res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='GET')return res.status(405).json({error:'GET only'});
@@ -29,25 +32,30 @@ module.exports=async function handler(req,res){
     // airport directory on the radar page. This is a display-only geographic query.
     const lat=Number(req.query?.lat),lon=Number(req.query?.lon);
     const name=String(req.query?.name||icao).replace(/[<>]/g,'').slice(0,80);
-    const allowed=/^[A-Z0-9]{3,5}$/.test(icao)
+    const allowed=req.query?.lat!=null&&req.query?.lon!=null&&String(req.query.lat).trim()!==''&&String(req.query.lon).trim()!==''&&/^[A-Z0-9]{3,5}$/.test(icao)
       && Number.isFinite(lat)&&Number.isFinite(lon)
       && lat>=-85&&lat<=85&&lon>=-180&&lon<=180;
     if(allowed)airport={lat,lon,name};
   }
   if(!airport)return res.status(400).json({error:'Unknown airport or invalid airport coordinates.'});
-  // The provider point endpoint's radius unit is *nautical miles*.
-  // Request ~203.7 km (110 nautical miles), then enforce an EXACT 200.0 km haversine radius below.
-  const url=`${SOURCE}/v2/point/${airport.lat}/${airport.lon}/110`;
-  const ctl=new AbortController();
-  const timer=setTimeout(()=>ctl.abort(),9500);
+  // One point query covers the entire Singapore selector. Clip every response
+  // around the requested centre, including airport-specific ground reports.
+  const regional=icao==='SGALL'||!!SG_AIRFIELDS[icao],origin=regional?SG_AIRFIELDS.WSSS:airport;
+  const personal=req.query?.feed==='fi';
+  let radiusKm=200;
   try{
-    const response=await fetch(url,{signal:ctl.signal,headers:{'Accept':'application/json','User-Agent':'JetlineCaptainRadar/1.0'}});
-    if(!response.ok){
-      res.setHeader('Cache-Control','no-store');
-      return res.status(response.status===429?429:502).json({error:response.status===429?'Flight data rate limit reached; retry later.':'Live aircraft provider unavailable ('+response.status+').' });
+    let payload;
+    try{
+      payload=await feed.read(Number(origin.lat),Number(origin.lon),regional?120:110,personal);
+    }catch(primary){
+      // Independently authorized network only. Do not re-hit a throttled provider.
+      if(process.env.AIRPLANES_LIVE_ENABLED!=='1'||!legacy.AIRPORTS[icao])throw primary;
+      try{
+        const backup=await legacy.fetchAirplanesLive(icao,legacy.AIRPORTS[icao].radiusNm);
+        payload={...feed.latest(backup),provider:'Airplanes.live'};
+        radiusKm=Math.floor(legacy.AIRPORTS[icao].radiusNm*1.852);
+      }catch(_){throw primary}
     }
-    const payload=await response.json();
-    if(!Array.isArray(payload.ac))throw new Error('Unexpected aircraft feed response');
     const aircraft=[];
     const coverage={reportedAircraft:payload.ac.length,withPosition:0,freshPosition:0,
       groundSignal:0,groundWithPosition:0,groundNearChangi:0,taxiing:0,stopped:0,
@@ -55,7 +63,7 @@ module.exports=async function handler(req,res){
     // ADS-B v2 feeds can report `now` in milliseconds; normalize before constructing ISO dates.
     const rawNow=Number(payload.now);
     const nowMs=Number.isFinite(rawNow)&&rawNow>0?(rawNow>1e11?rawNow:rawNow*1000):Date.now();
-    if(Date.now()-nowMs>180000)throw new Error('Stale aircraft feed');
+    if(!Number.isFinite(nowMs)||Date.now()-nowMs>55000||nowMs>Date.now()+5000)throw new Error('Stale aircraft feed');
     for(const a of payload.ac){
       const groundSignal=a.alt_baro==='ground';
       if(groundSignal)coverage.groundSignal++;
@@ -65,9 +73,9 @@ module.exports=async function handler(req,res){
       }
       coverage.withPosition++;
       const dist=distanceKm(airport.lat,airport.lon,a.lat,a.lon);
-      if(dist>200.0001)continue;
+      if(dist>radiusKm+.0001)continue;
       const age=Number(a.seen_pos??a.seen??0);
-      if(Number.isFinite(age)&&age>120)continue; // do not show stale positions as live
+      if(!Number.isFinite(age)||age<0||Math.max(0,Date.now()-nowMs)+age*1000>60000)continue; // do not show stale positions as live
       coverage.freshPosition++;
       const callsign=String(a.flight||'').trim().toUpperCase().slice(0,14);
       const onGround=groundSignal;
@@ -114,8 +122,8 @@ module.exports=async function handler(req,res){
       aircraft.push({
         hex:String(a.hex||'').slice(0,14),callsign,
         lat:a.lat,lon:a.lon,km:Math.round(dist*10)/10,
-        heading:Number.isFinite(Number(a.track))?Math.round(Number(a.track)):null,
-        altFt,verticalRateFpm,
+        heading:a.track!=null&&Number.isFinite(Number(a.track))?((Math.round(a.track)%360)+360)%360:null,
+        altFt:onGround?0:altFt,verticalRateFpm,verticalRate:verticalRateFpm,seenPos:age,
         speedKt,onGround,taxiing,groundAtChangi,stopped,groundUnknown,groundState,
         groundAtAirport,nearAirport,nearAirportName:near?.field.name||null,
         nearAirportKm:near?Math.round(near.km*10)/10:null,
@@ -127,16 +135,21 @@ module.exports=async function handler(req,res){
       });
     }
     aircraft.sort((a,b)=>a.km-b.km);
-    res.setHeader('Cache-Control','public, s-maxage=50, stale-while-revalidate=30');
+    const ttl=Math.max(0,Math.floor(Math.min(personal?14:26,32-(Date.now()-nowMs)/1000)));
+    res.setHeader('Cache-Control',personal?'private, no-store':'public, max-age=0, s-maxage='+ttl+', must-revalidate');
     return res.status(200).json({
       airport:{icao,name:airport.name,lat:airport.lat,lon:airport.lon},
-      radiusKm:200,asOf:new Date(nowMs).toISOString(),
-      fetchedAt:new Date().toISOString(),provider:'adsb.lol',license:'ODbL-1.0',
+      radiusKm,asOf:new Date(nowMs).toISOString(),
+      fetchedAt:new Date().toISOString(),provider:payload.provider,
+      groundSupplement:icao==='WSSS'&&(!!process.env.ADSBX_API_KEY||process.env.AIRPLANES_LIVE_ENABLED==='1'),
+      sourceUrl:payload.provider==='adsb.fi'?'https://adsb.fi/':payload.provider==='Airplanes.live'?'https://airplanes.live/':'https://www.adsb.lol/',
+      license:payload.provider==='adsb.lol'?'ODbL-1.0':payload.provider==='adsb.fi'?'Personal, non-commercial use only':'Provider terms',
       aircraft,groundCoverage:coverage,
       coverage:'Volunteer ADS-B coverage: only positioned reports displayed. Climbing/descending near airports suggests possible departure/arrival, not confirmed itinerary or runway clearance.'
     });
   }catch(err){
-    res.setHeader('Cache-Control','no-store');
-    return res.status(503).json({error:err?.name==='AbortError'?'Flight data request timed out.':'Flight data temporarily unavailable.'});
-  }finally{clearTimeout(timer)}
+    const status=err.status===429?429:503,seconds=Math.max(1,Math.ceil(err.retryAfter||20));
+    res.setHeader('Retry-After',String(seconds));res.setHeader('Cache-Control','private, no-store');
+    return res.status(status).json({error:status===429?'ADS-B request limit reached':'Receiver temporarily unavailable',retryAfter:seconds,provider:personal?'adsb.fi':'adsb.lol'});
+  }
 };
