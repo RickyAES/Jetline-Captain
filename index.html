@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08162f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Jetline Captain v270 · Arrival Gates</title>
+  <title>Jetline Captain v271 · Jetline Fleet</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc269-receiver">
@@ -387,6 +387,21 @@ function ping(){if(!document.hidden&&Date.now()-lastPing>=55000){lastPing=Date.n
 emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventListener('visibilitychange',ping);
 })();
 </script>
+<style id="jc271-styles">
+#jc218-choice{overflow:auto;touch-action:pan-y;box-sizing:border-box;overscroll-behavior:contain}
+#jc218-choice section{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#jc218-choice h2{font-size:18px;margin:11px 0 6px}
+.jc271-picker{display:grid;grid-template-columns:1fr;gap:9px;background:#091B31;border:1px solid #335677;margin:9px 0;padding:10px;border-radius:12px;color:#E9F6FF;align-items:center}
+.jc271-controls{display:grid;gap:7px;min-width:0}
+.jc271-picker label{font:700 11px/1.3 system-ui;letter-spacing:.5px;color:#ABD3EE;display:grid;gap:4px;text-transform:uppercase;min-width:0}
+.jc271-picker label[hidden]{display:none!important}
+.jc271-picker select{appearance:auto!important;display:block;box-sizing:border-box;font:600 16px system-ui;letter-spacing:0;width:100%;height:39px;min-height:39px;max-width:100%;min-width:0;background:#163551;color:white;border:1px solid #4C7391;border-radius:7px;padding:4px 7px;cursor:pointer}
+.jc271-picker select:focus{outline:2px solid #73DADF}
+.jc271-picker canvas{display:block!important;position:static!important;pointer-events:none;max-width:100%;width:100%!important;height:auto!important;aspect-ratio:860 / 195;border-radius:7px;min-width:0}
+#jc218-choice .jc271-picker small,.jc271-picker small{font:500 11px/1.3 system-ui;letter-spacing:0;color:#84DBC9}
+@media(min-width:670px){#routePanel .jc271-picker{grid-template-columns: minmax(256px,0.8fr) minmax(305px,1.2fr)}}
+@media(max-height:535px) and (min-width:640px){#jc218-choice section{max-width:760px;padding:10px 13px}#jc218-choice .jc271-picker{grid-template-columns:1fr 1fr;padding:7px;margin:5px 0}#jc218-choice button{padding:7px;margin:4px 0}#jc218-choice p{margin:4px 0}#jc218-choice .jc271-controls{grid-template-columns:1fr}#jc218-choice .jc271-picker select{height:34px;min-height:34px}#jc218-choice h2{margin:5px 0}}
+</style>
 </head>
 <body>
   <header id="bar">
@@ -405,13 +420,41 @@ emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventL
       <button class="pill toolbutton" id="panelOpen" type="button" aria-label="Maximize cockpit panel" title="Maximize or minimize cockpit panel"><span class="toolicon">▣</span><span class="tooltext" id="panelCaption">PANEL MAX</span></button>
       <button class="pill" id="jc215Rec" type="button" aria-pressed="false" title="Flight video recorder">● REC</button><button class="pill toolbutton" id="pauseOpen" type="button" aria-label="Pause flight" title="Pause or resume"><span class="toolicon" id="pauseSymbol">⏸</span><span class="tooltext" id="pauseCaption">PAUSE</span></button>
     </div>
+    <button id="jc271More" type="button" class="pill" aria-expanded="false" aria-label="More flight tools">•••</button>
   </header>
+  <style>
+  #jc271More{display:none}
+  @media(max-width:650px),(max-height:540px) and (pointer:coarse){
+    #bar{gap:4px;padding-inline:6px;overflow:visible}
+    #bar .left{max-width:min(26vw,110px)}
+    #bar .right{justify-content:space-evenly;overflow:visible;gap:3px}
+    #bar:not(.jc271-open) .right>*:not(#routeOpen):not(#radarOpen){display:none!important}
+    #bar .right>#routeOpen,#bar .right>#radarOpen,#bar #cloudOpen{font-size:clamp(9px,2.6vw,12px);padding-inline:4px;min-height:34px;letter-spacing:0}
+    #bar #jc271More{display:block;min-width:36px;padding:0 6px;min-height:35px}
+    #bar.jc271-open .right{position:absolute;top:100%;inset-inline:5px;background:#0b1c36;box-shadow:0 8px 24px #0008;border:1px solid #325680;border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:calc(100dvh - 68px - env(safe-area-inset-top,0px));overflow-y:auto;touch-action:pan-y}
+    #bar.jc271-open .right>button:not([hidden]):not(:disabled){display:flex!important;align-items:center;justify-content:center;min-height:40px;min-width:0;padding:2px;font-size:10px;white-space:normal}
+    #bar.jc271-open .tooltext{display:inline;font-size:9px}
+    #bar.jc271-open{justify-content:space-between}
+  }
+  </style>
+  <script>
+  (()=>{
+    const bar=document.getElementById('bar'),more=document.getElementById('jc271More');
+    function menu(on){bar.classList.toggle('jc271-open',on);more.setAttribute('aria-expanded',String(on));more.textContent=on?'✕':'•••'}
+    more.onclick=()=>menu(!bar.classList.contains('jc271-open'));
+    document.addEventListener('click',e=>{if(!more.contains(e.target)&&bar.classList.contains('jc271-open'))menu(false)},true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+    window.addEventListener('blur',()=>menu(false));
+    window.addEventListener('orientationchange',()=>menu(false));
+  })();
+  </script>
   <iframe id="gameFrame" title="Jetline Captain flight simulator" allow="fullscreen" allowfullscreen></iframe>
 
   <div id="routeShade" aria-hidden="true">
     <section id="routePanel" role="dialog" aria-modal="true" aria-labelledby="routeTitle">
       <div class="routeTitleRow"><h2 id="routeTitle">✈ WORLD FLIGHT ROUTE</h2><button class="pill" id="jc137AirportChart" type="button" hidden>FLIGHT CHART</button><button class="pill" id="jc142Open" type="button">FLIGHT BOARD</button><button id="routeClose" class="close" type="button" aria-label="Close flight route selection">×</button></div>
       <p>Search the same airport directory used by live radar. Pick any two ICAO airports, then apply the route to your flight. Detailed runway data is used when published; otherwise a practice runway is labelled simulated.</p>
+      <div id="jc271-route"></div>
       <div class="routeGrid">
         <div class="routeField"><label for="routeDepSearch">FROM · Departure airport</label>
           <input id="routeDepSearch" type="search" placeholder="Search city, ICAO or country" autocomplete="off" spellcheck="false">
@@ -458,7 +501,7 @@ emit('page_view');lastPing=Date.now();setInterval(ping,60000);document.addEventL
  <div style="height:6px;background:#28435f;border-radius:9px;margin:10px 0"><div id="jc144Progress" style="height:100%;width:0;background:#d9b460;border-radius:9px"></div></div>
  <div id="jc146Tabs" role="tablist" aria-label="Pilot profile sections">
 <button id="jc146TabProfile" type="button" role="tab" aria-selected="true">PROFILE</button><button id="jc146TabAvatar" type="button" role="tab" aria-selected="false">AVATAR</button><button id="jc146TabCareer" type="button" role="tab" aria-selected="false">CAREER</button><button id="jc146TabBadges" type="button" role="tab" aria-selected="false">PASSPORT</button><button id="jc146TabMap" type="button" role="tab" aria-selected="false">MAP</button></div>
-<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v270</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
+<div id="jc146ProfilePane"><small style="color:#9ebbd7">JETLINE v271</small><p>Your pilot identity, rank and achievements are retained. Edit your name, appearance or uniform in Avatar.</p><button type="button" id="jc144EditOpen">EDIT PILOT / AVATAR</button></div>
 <div id="jc146AvatarPane" hidden><img id="jc146Portrait" alt="Pilot portrait preview" hidden><div style="display:flex;justify-content:center"><button type="button" id="jc144Download" disabled>DOWNLOAD PNG</button></div>
  <div id="jc144Edit" hidden>
  <div style="grid-column:1/-1"><label for="jc147Style">Avatar style</label><select id="jc147Style"><option value="studio">Studio portrait · illustrated pilot</option><option value="sculpt">Custom 3D · adjustable geometry</option></select><small id="jc147StyleNote" style="display:block;color:#aac2dd;margin:6px 0"></small><button id="jc148Original" type="button" style="width:100%;margin-top:4px">RESET SELECTED PORTRAIT</button><label id="jc149PortraitLabel">Choose a pilot face</label><input type="hidden" id="jc149PortraitId" value="0"><div id="jc149Gallery" aria-label="16 studio pilot faces"></div><style>#jc149Gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}#jc149Gallery[hidden]{display:none!important}#jc149Gallery .jc149Tile{min-width:0;padding:3px;font-size:9px;line-height:1.2;overflow:hidden;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px}#jc149Gallery .jc149TilePic{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#24364c no-repeat;background-size:400% 400%}#jc149Gallery .jc149Tile[aria-pressed=true]{border-color:#e9c36a;background:#314c66;box-shadow:0 0 0 1px #e9c36a}</style></div>
@@ -3241,7 +3284,7 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   }
   function hello(){sendToGame({src:'jetline-host',type:'hello'});sendFeed()}
   function startGame(reload=false){
-    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=270'+(reload?'&cloud_reload='+Date.now():'')}
+    if(!gameLoaded||reload){gameLoaded=false;frame.src='game.html?v=271'+(reload?'&cloud_reload='+Date.now():'')}
   }
   frame.addEventListener('load',()=>{
     gameLoaded=true;
@@ -3314,9 +3357,13 @@ function selectRadarPlane(p){radarSelected=p?.hex||p?.callsign||null;if(p&&!p.si
   function routeFeedback(message,warning=false){const el=$('routeFeedback');el.textContent=message;el.classList.toggle('warn',!!warning)}
   function jc137ChartSync(){try{const b=frame.contentWindow?.__jc136BriefAPI?.get();$('jc137AirportChart').hidden=!b?.complete;}catch(_){$('jc137AirportChart').hidden=true;}}
   $('jc137AirportChart').onclick=()=>{routeClosePicker();try{frame.contentWindow.__jc136ChartUI.open()}catch(_){}};
+  function jc271RoutePicker(){
+    try{frame.contentWindow?.__jc271Airline?.mount($('jc271-route'));}catch(err){console.warn('Airline menu unavailable',err)}
+  }
+  frame.addEventListener('load',()=>{if(routeOpen)jc271RoutePicker()});
   async function routeOpenPicker(){
     jc137ChartSync();
-    routeOpen=true;
+    routeOpen=true;jc271RoutePicker();
     const current=routeGameChoice();routeDraft.dep=current.dep;routeDraft.arr=current.arr;
     $('routeDepSearch').value='';$('routeArrSearch').value='';
     $('routeShade').classList.add('show');$('routeShade').setAttribute('aria-hidden','false');
