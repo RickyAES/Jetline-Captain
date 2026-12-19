@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="game-layout" content="design=390x844;min=320x480;critical=390x600">
-<title>Jetline Captain v279 · Suvarnabhumi</title>
+<title>Jetline Captain v280 · Singapore Airlines &amp; Asiana</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc269-receiver">
@@ -517,7 +517,7 @@ body:has(.mcdu-overlay.open) #jc111-camera-tools{display:none}
 })();
 </script>
 <script>window.CONFIG = {
-  meta: { title: "Jetline Captain", slug: "jetline-captain", version: "v279", mode: "GAME", network: "universal", storeUrl: { ios: "", android: "" }, seed: 3036 },
+  meta: { title: "Jetline Captain", slug: "jetline-captain", version: "v280", mode: "GAME", network: "universal", storeUrl: { ios: "", android: "" }, seed: 3036 },
   uiSkin: "glass-cockpit",
   palette: { player: "#35608E", enemy: "#C2352B", reward: "#FF9A1F", hazard: "#FF4A3D", ground: "#3FA52E", backdrop: "#3E8EF0", hud: "#E9F3FF" },
   params: {
@@ -7731,7 +7731,7 @@ function jcSQFinDecalGeometry(level){
  const uv=new Float32Array(src.numVerts*2);
  for(let i=0;i<src.numVerts;i++){
   const x=position.getX(i),y=position.getY(i);
-  uv[i*2]=(x-14.10)/5.70;
+  uv[i*2]=1-(x-14.10)/5.70;
   uv[i*2+1]=(y-6.25)/5.25;
  }
  const geo=new nn();geo.setAttribute('position',position);
@@ -11569,7 +11569,7 @@ function jc275Finish(k,base,key,white=false){
  AA:'1467a6 ffffff d9223b',UA:'045bb9 66c4f7 032f86',DL:'10285c e91a3b ffffff',AC:'121720 ef213b ffffff',QF:'df1225 ffffff 960c22',NZ:'121720 ffffff 65b6ca'};
  let [main,accent,trim]=(palette[k]||'193e73 e6ba60 ffffff').split(' ').map(x=>'#'+x);
  if(k==='JETLINE'){main=base==='#FFF9F3'?'#960f39':base||'#0a1d42';accent=key||'#e8bd69';trim='#fff6dc'}
- return {top:white?'#ffffff':main,tip:main,accent,trim,white}
+ return {top:white?'#ffffff':main,tip:main,accent,trim,white,oz:k==='OZ'}
 }
 function jc275Wing(g,f){
  const w=g.canvas.width,h=g.canvas.height;
@@ -11586,6 +11586,12 @@ function jc275Wing(g,f){
  path('M0 0H256V135Q135 109 0 80Z',f.tip);
  path('M0 66Q135 95 256 118V135Q135 109 0 80Z',f.accent);
  path('M0 48Q135 75 256 95V113Q135 90 0 61Z',f.trim);
+ if(f.oz){
+  path('M0 0H256V135Q135 109 0 80Z','#17164e');
+  path('M0 0H256V83L0 34Z','#efb509');
+  path('M0 0H256V40L0 16Z','#85828a');
+  path('M0 0H90L218 129L0 80Z','#bf0731')
+ }
  g.fillStyle='#02133044';
  for(const x of [10,42,195,201,246])g.fillRect(x,137,1,375);
  for(const y of [164,243,315,386,462]){g.fillRect(0,y,42,1);g.fillRect(195,y,61,1)}
@@ -11667,18 +11673,43 @@ function jc275Doors(parent,rows,profile,doubleDeck=false){
  const m=new Tt(geo,new be({map:tex,side:2,transparent:true,depthWrite:false,toneMapped:false}));m.renderOrder=7;m.name='JC275_PASSENGER_DOORS';m.userData={count,perDeck:rows.map(r=>r[0].length*2)};parent.add(m)
 }
 
-function jc274Asiana(g){
- const layer=(c,d)=>{g.fillStyle=c;g.fill(new Path2D(d))};
- layer('#9c9692','M15 70 Q30 35 60 -4 H130 V85 H15Z');
- layer('#ffbd15','M-6 136 Q17 96 15 70 C34 39 65 48 104 -3 L140 -3 V144 H-30Z');
- layer('#f57b21','M4 136 Q29 93 15 70 Q44 59 76 79 L108 139 Z');
- layer('#ed1639','M19 140 C34 112 35 91 15 70 C45 58 65 44 79 25 Q92 10 103 -5 H135 V140Z');
- layer('#ad123e','M15 70 C53 64 66 44 106 21 L131 138 H63 C53 96 41 84 15 70Z');
- layer('#592444','M15 70 Q64 77 105 36 L133 135 H58 Q76 100 15 70Z');
- layer('#182952','M15 70 Q71 96 107 50 L141 136 H64 Q75 104 15 70Z');
- layer('#ffbc15','M15 70 Q42 98 100 85 L138 89 V136 H-6 Q17 96 15 70Z');
- layer('#f4811e','M15 70 Q32 105 73 135 H132 V96 Q50 101 15 70Z');
- layer('#e51637','M15 70 Q53 95 110 78 L134 96 Q44 109 15 70Z');
+// Asiana's fan crosses the rudder, fin and afterbody. Share one coordinate
+// system for the three surfaces, with the flag retained inside the red panel.
+function jc280Asiana(g,flag=true){
+ const layer=(color,path)=>{g.fillStyle=color;g.fill(new Path2D(path))};
+ const grey=g.createLinearGradient(62,337,516,267);
+ grey.addColorStop(0,'#777783');grey.addColorStop(1,'#d6d4d4');
+ layer(grey,'M-70 175H375C510 492 635 607 1230 701L1780 938H-70Z');
+ layer('#efb509','M-75 291C178 343 272 420 402 510L427 686H-75Z');
+ layer('#15125c','M-75 466Q151 472 347 578L881 937H-75Z');
+ layer('#45209a','M347 578Q511 684 657 773Q480 672 335 609Z');
+ layer('#c20032','M257 276C429 538 735 704 1066 793L874 930Q484 656 347 578Q262 379 257 276Z');
+ layer('#eb1028','M289 433Q526 601 739 818Q476 660 347 578Z');
+ layer('#ff2819','M318 501Q446 577 551 720L347 578Z');
+ if(!flag)return;
+ g.save();g.translate(356,520);g.fillStyle='white';g.fillRect(-20,-13.5,40,27);
+ layer('#ce1639','M-7 0A7 7 0 1 1 7 0A3.5 3.5 0 1 1 0 0A3.5 3.5 0 1 0 -7 0');
+ layer('#064288','M-7 0A7 7 0 1 0 7 0A3.5 3.5 0 1 1 0 0A3.5 3.5 0 1 0 -7 0');
+ g.fillStyle='#101320';
+ for(const [x,y,bits] of [[-12,-8,0],[12,-8,5],[-12,8,2],[12,8,7]]){
+  g.save();g.translate(x,y);g.rotate(x*y>0?.58:-.58);
+  for(let n=0;n<3;n++){const t=n*1.65-2.2;if(bits&(1<<n)){g.fillRect(t,-3.5,1.1,3);g.fillRect(t,.5,1.1,3)}else g.fillRect(t,-3.5,1.1,7)}
+  g.restore()
+ }
+ g.restore()
+}
+function jc280OzHull(geo,mat){
+ const c=document.createElement('canvas');c.width=1024;c.height=256;
+ const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,1024,256);
+ g.scale(1024/1470,256/425);g.translate(0,-450);jc280Asiana(g,false);
+ const uv=[],p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=40+(245+(31.15-p.getZ(i))*559/13.55)*503/691;
+  const y=228+(24-p.getY(i))*350/13.55;
+  uv.push(x/1470,1-(y-450)/425)
+ }
+ geo.setAttribute('uv',new Ze(new Float32Array(uv),2));
+ mat.map=new li(c);mat.map.colorSpace='srgb';mat.color.setHex(0xffffff);mat.emissiveIntensity=.015
 }
 function jc274Titles(g){
  const shapes={A:'M0 25L9 1H12L21 25M4 17H17',S:'M19 4Q14 0 8 1C-1 2 -1 10 9 12S23 21 15 24Q8 27 1 22',I:'M1 1V25',N:'M1 25V1H3L19 25H20V1',R:'M1 25V1H11C22 1 22 14 11 14H1M11 14L20 25',L:'M1 1V25H18',E:'M18 1H1V25H18M1 13H16'};
@@ -11688,7 +11719,81 @@ function jc274Titles(g){
  g.translate(-1,-8);g.scale(1.06,1.16);g.fillStyle='#e60029';g.fill(new Path2D('M.005 9.541c0 .336.053.676.18.997.588 1.455 2.077 2.345 3.96 1.586.452-.18 12.982-5.224 12.982-5.224S12.19 19.4 12.01 19.868c-.72 1.79.14 3.414 1.615 3.96.326.116.661.174.997.17 1.192-.01 2.252-.71 2.768-2.121.082-.214 6.245-17.152 6.386-17.56.078-.238.224-.808.224-1.197 0-.836-.311-1.63-.91-2.223a3.045 3.045 0 0 0-2.198-.895c-.4 0-.73.073-1.226.234-.297.092-16.203 6.012-17.56 6.523C.744 7.265-.004 8.349 0 9.54'));g.restore()
 }
 
+// SQ: coordinates follow the supplied starboard photograph. Map both faces
+// in airframe space, so the beak always points toward the nose.
+function jc280Bird(g,whole){
+ g.save();
+ if(whole){
+  g.scale(g.canvas.width/691,g.canvas.height/559);
+  g.translate(1110,-17);g.scale(-1,1);
+  g.fillStyle='#091635';g.fillRect(418,16,694,563);
+  g.fillStyle='#f59118';g.fill(new Path2D('M416 15H434L681 578H661Z'));
+ }else{
+  g.scale(g.canvas.width/390,g.canvas.height/390);
+  g.translate(979,-145);g.scale(-1,1);
+ }
+ const gold=g.createLinearGradient(620,194,846,526);
+ gold.addColorStop(0,'#f3d483');gold.addColorStop(.52,'#dbb45b');gold.addColorStop(1,'#f3d17a');
+ g.fillStyle=gold;
+ // Three feather strokes with a continuous breast and a short, tapered bill.
+ g.fill(new Path2D('M687 153L845 316Q874 348 848 392L798 475H805L852 400Q860 385 876 385H906L939 422Q916 412 903 434L862 509Q852 529 830 529H667L728 432Q736 417 722 401L633 309Q622 297 630 279L642 254L759 375Q781 397 766 422L709 505H826Q838 505 845 493L891 418Q896 409 907 407H881Q874 407 870 413L826 485Q819 498 806 498H757L816 395Q842 354 812 326L678 208Q669 198 676 180Z'));
+ g.fill(new Path2D('M665 203L805 332Q831 356 806 392L747 498H722L773 413Q785 392 766 373L656 259Q646 248 654 228Z'));
+ g.restore();
+}
+// Preserve the hinge as a local axis so rudder deflection moves its section of paint.
+function jc280FinGeo(points,wide,hinge=false){
+ const h=wide?13.55:7.75,sy=h/559,sx=wide?sy:sy*1.10/1.18;
+ const base=wide?10.45:7.6,aft=wide?31.15:26.05;
+ const angle=Math.atan2(245*sx,h),cs=Math.cos(angle),sn=Math.sin(angle);
+ const vertices=points.map(([u,v])=>{
+  const x=(664-u)*sx,y=(576-v)*sy;
+  if(wide)return [-.33,base+y,aft+x];
+  if(hinge)return [cs*(x+62*sx)-sn*y,sn*(x+62*sx)+cs*y,-.216];
+  return [aft+x,base+y,-.22]
+ });
+ const geo=jcScootV44Extrude(vertices,wide?.66:hinge?.432:.44,wide?'x':'z');
+ const uv=[];
+ for(const back of [false,true])for(const [u,v] of points){
+  const t=Math.min(.998,Math.max(.002,(1110-u)/691));
+  uv.push(wide?t:(t+(back?0:1))*.5,(576-v)/559);
+ }
+ geo.setAttribute('uv',new Ze(new Float32Array(uv),2));
+ if(hinge)geo.userData.mount=[aft-62*sx,base,-angle];
+ return geo;
+}
+function jc280Tail(root,code){
+ const on=code==="SQ"||code==="OZ";
+ const fin=root.getObjectByName('JC117_FIXED_FIN'),r=root.getObjectByName('JC117_RUDDER'),pivot=r.parent;
+ let kit=fin.userData.sqKit;
+ if(!on&&!kit)return;
+ if(!kit){
+  const fairing=new Tt(jcScootV44Extrude([[20,7.6,-.21],[26.07,7.6,-.21],[26.28,6.15,-.21],[20,6.15,-.21]],.42,'z'),new be({color:0xffffff,side:2,toneMapped:false,fog:false}));
+  fairing.name='JC280_FIN_ROOT';fin.parent.add(fairing);
+  kit=fin.userData.sqKit={fairing,stock:fin.geometry,stockR:r.geometry,mat:r.material,
+   panel:jc280FinGeo([[1110,576],[649,77],[626,55],[597,38],[548,26],[481,19],[726,576]],false),
+   flap:jc280FinGeo([[726,576],[481,19],[419,17],[664,576]],false,true)};
+ }
+ kit.fairing.visible=on;
+ kit.fairing.material.color.setHex(code==='OZ'?0x15125c:0xf8fafc);
+ if(on){
+  const [x,y,a]=kit.flap.userData.mount;
+  fin.geometry=kit.panel;r.geometry=kit.flap;r.material=fin.material;
+  pivot.position.set(x,y,0);pivot.rotation.order='ZYX';pivot.rotation.z=a;
+ }else{
+  fin.geometry=kit.stock;r.geometry=kit.stockR;r.material=kit.mat;
+  pivot.position.set(26.22,7,0);pivot.rotation.z=0;pivot.rotation.order='XYZ';
+ }
+}
+function jc280WideTail(code){
+ const c=document.createElement('canvas');c.width=512;c.height=416;
+ jc273Fin(c.getContext('2d'),code,true);
+ const map=new li(c);map.colorSpace='srgb';map.anisotropy=4;
+ const geo=jc280FinGeo([[1110,576],[649,77],[626,55],[597,38],[548,26],[419,17],[664,576]],true);
+ return [geo,new be({map,side:2,toneMapped:false,fog:false})];
+}
+
 function jc273Fin(g,k,whole,reverse=false){
+ if(k==='SQ'){jc280Bird(g,whole);return}
  g.save();g.scale(g.canvas.width/100,g.canvas.height/100);
  const paint=(d,c)=>{g.fillStyle=c;g.fill(new Path2D(d))};
  const white='#fff',red='#db1835',blue='#003676',pal=jc273Pal[k];
@@ -11701,7 +11806,7 @@ function jc273Fin(g,k,whole,reverse=false){
  case 'EK':g.transform(1,-.28,.16,1,-8,24);band(['#00824b',white,'#171a20']);paint('M0 0H35Q22 50 40 100H0Z','#dc192d');break;
  case 'AF':for(let j=0;j<4;j++){g.fillStyle=j===3?red:'#001e45';g.transform(1,0,0,1,0,0);paint('M'+(64+j*11)+' -2h9l-63 104h-9Z',g.fillStyle)}break;
  case 'AA':g.transform(1,-.17,0,1,0,12);band(['#8ac7ea','#1774af','#13578c','#9dcce7','#2375ac','#033679',white,red,white,red,white,red,white,red]);break;
- case 'OZ':g.fillStyle='#9c9692';g.fillRect(0,0,100,100);jc274Asiana(g);break;
+ case 'OZ':g.scale(-100/503,100/350);g.translate(-543,-228);jc280Asiana(g);break;
  case 'GA':case 'AI':{
  const colors=k==='GA'?['#002963','#07598f','#008fc3','#26bcc4','#5accc7','#aee5da']:k==='AI'?['#bf1431','#e24840','#f2a126','#b00f33','#61264a','#b61534']:['#948780','#edb736','#ee5638','#cf1933','#4d306a','#154492'];
  colors.forEach((col,i)=>paint('M0 102 L100 '+(-24+i*20)+'V106Z',col));break}
@@ -11743,7 +11848,10 @@ function jc273Body(v,g,fill,line){
  const ribbon=(y,col,w)=>line('M-17 '+y+' H4 Q10 '+y+' 13 2.68',col,w);
  switch(k){
  case 'KE':belly(-.23,'#f9fafb');line('M-17 -.22H17','#d4dee7',.08);break;
- case 'OZ':g.save();g.translate(19.6*34/57.3,.61+9.33*3.6/6.6);g.scale(7.55*34/5730,-9.1*3.6/660);jc274Asiana(g);g.restore();break;
+ case 'OZ':g.save();
+ g.translate(26.05*34/57.3,.61+(15.35-6.02)*3.6/6.6);
+ g.scale(-7.75*1.10/1.18*691/559/503*34/57.3,-7.75/350*3.6/6.6);
+ g.translate(-40-245*503/691,-228);jc280Asiana(g,false);g.restore();break;
  case 'AI':case 'EY':case 'GA':{
  const a=k==='GA'?['#bbe4da','#4bc4ca','#008fb8','#075587']:k==='AI'?['#f3b743','#b51236','#642844','#cc1430']:k==='EY'?['#ede1c7','#cbb17b','#93623a','#ba945f']:['#d6b447','#ec5a38','#bd1436','#473463'];
  a.forEach((col,i)=>fill('M'+(3+i*2)+' -1.45 L'+(12+i*.68)+' 2.67H18V-2Z',col));break}
@@ -11823,7 +11931,7 @@ function jc175BuildA380(a,far=false,parked=false){
  function wrapDecal(side,z,y,w,h,mat){const g=new Ge(w,h,far?10:24,far?4:8),pos=g.attributes.position;for(let i=0;i<pos.count;i++){const zz=z-side*pos.getX(i),yy=y+pos.getY(i);pos.setXYZ(i,side*(shellX(zz,yy)+.035),yy,zz);}pos.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();return add(g,mat);}
  for(const [z,rx,ry,cy] of sections)for(let j=0;j<n;j++){const t=2*Math.PI*j/n;v.push(rx*Math.cos(t),cy+ry*Math.sin(t),z);}
  for(let i=0;i<sections.length-1;i++)for(let j=0;j<n;j++){const q=i*n+j,r=i*n+(j+1)%n;f.push(q,r,q+n,r,r+n,q+n);}
- add(surface(v,f),body).name='A380_CONTINUOUS_DOUBLE_DECK_FUSELAGE';
+ const fuselage=add(surface(v,f),body);fuselage.name='A380_CONTINUOUS_DOUBLE_DECK_FUSELAGE';if(code==='OZ')jc280OzHull(fuselage.geometry,body);
  function swept(sign,span,le0,le1,c0,c1,y,dy,mat){
   const g=new Ae(1,1,1),pos=g.attributes.position;
   for(let i=0;i<pos.count;i++){const u=pos.getX(i)+.5,w=pos.getZ(i)+.5;if(mat===mainWing)g.getAttribute('uv').setXY(i,w,u);pos.setXYZ(i,sign*(2.7+span*u),y+dy*u+pos.getY(i)*(.85-.65*u),le0+(le1-le0)*u+w*(c0+(c1-c0)*u));}
@@ -11842,7 +11950,7 @@ function jc175BuildA380(a,far=false,parked=false){
   }
  }
  // A380 swept vertical stabiliser: broad aft chord supports the complete B787 gold bird.
- const fin=add(surface([-.58,9,17,.58,9,17,-.42,24,29,.42,24,29,-.42,24,34,.42,24,34,-.58,9,35,.58,9,35],[0,2,4,0,4,6,1,5,3,1,7,5,0,1,3,0,3,2,2,3,5,2,5,4,4,5,7,4,7,6,6,7,1,6,1,0]),tail);fin.name='A380_VERTICAL_TAIL';
+ const fin=sq||code==='OZ'?add(...jc280WideTail(code)):add(surface([-.58,9,17,.58,9,17,-.42,24,29,.42,24,29,-.42,24,34,.42,24,34,-.58,9,35,.58,9,35],[0,2,4,0,4,6,1,5,3,1,7,5,0,1,3,0,3,2,2,3,5,2,5,4,4,5,7,4,7,6,6,7,1,6,1,0]),tail);fin.name='A380_VERTICAL_TAIL';
  // Two separate window rows and six surface-conforming cockpit panes.
  for(const side of [-1,1]){
   const mainDoors=[-27.3,-14.5,.9,14.4,24.9],upperDoors=[-21.7,1.1,20.3];
@@ -11864,9 +11972,9 @@ function jc175BuildA380(a,far=false,parked=false){
  for(const side of [-1,1]){
   const t=wrapDecal(side,-13.4,8.75,22.6,1.02,title);t.name='A380_B787_AIRLINE_TITLE';t.renderOrder=4;
   if(shared?.flag){const flag=wrapDecal(side,-.75,8.75,1.44,.94,shared.flag);flag.name='A380_B787_SINGAPORE_FLAG';flag.renderOrder=5;}
-  const l=add(new Ge(3.6,5.6),logo,side*.60,18.7,30.65);l.rotation.y=side*Math.PI/2;l.scale.x=sq?(side>0?-1:1):1;l.renderOrder=5;l.name='A380_B787_GOLD_BIRD';
+  if(!sq&&code!=='OZ'){const l=add(new Ge(3.6,5.6),logo,side*.60,18.7,30.65);l.rotation.y=side*Math.PI/2;l.renderOrder=5;l.name='A380_B787_GOLD_BIRD'}
   // Surface-conforming navy / gold / navy ribbons: no floating flat stripes.
-  for(const [top,bottom,color] of [[7.05,5.45,spec.stripe],[5.45,5.24,spec.stripe2],[5.24,4.92,spec.stripe]]){
+  if(code!=='OZ')for(const [top,bottom,color] of [[7.05,5.45,spec.stripe],[5.45,5.24,spec.stripe2],[5.24,4.92,spec.stripe]]){
    const sv=[],sf=[],N=far?24:64,M=far?4:8;
    for(let i=0;i<=N;i++){const z=-27+52*i/N;for(let j=0;j<=M;j++){const y=top+(bottom-top)*j/M;sv.push(side*(shellX(z,y)+.038),y,z);if(i&&j){const k=i*(M+1)+j;sf.push(k-M-2,k-M-1,k-1,k-M-1,k,k-1);}}}
    const stripe=add(surface(sv,sf),new be({color,side:2,toneMapped:false,fog:false}));stripe.name='A380_B787_NAVY_GOLD_STRIPE';
@@ -11986,7 +12094,11 @@ function jc175FleetB787Fallback(a,far=false,parked=false){
  }
  // Swept tail fin, with two correctly oriented carrier identifiers.
  const geom=new nn();geom.setAttribute('position',new Ze(new Float32Array([-.25,Y,L*.23,.25,Y,L*.23,-.18,Y+11,L*.40,.18,Y+11,L*.40,-.18,Y+11,L*.455,.18,Y+11,L*.455,-.25,Y,L*.47,.25,Y,L*.47]),3));
- geom.setIndex(new Ze(new Uint16Array([0,2,4,0,4,6,1,5,3,1,7,5,0,1,3,0,3,2,2,3,5,2,5,4,4,5,7,4,7,6,6,7,1,6,1,0]),1));geom.computeVertexNormals();add(geom,tailMat,0,0,0).name='B787_VERTICAL_TAIL';
+ geom.setIndex(new Ze(new Uint16Array([0,2,4,0,4,6,1,5,3,1,7,5,0,1,3,0,3,2,2,3,5,2,5,4,4,5,7,4,7,6,6,7,1,6,1,0]),1));geom.computeVertexNormals();if(code==='SQ'||code==='OZ'){
+  const [shape,paint]=jc280WideTail(code);
+  shape.translate(0,-10.45,-31.15);shape.scale(1,11/13.55,L*.24/16.75);
+  add(shape,paint,0,Y+R*.62,L*.435).name='B787_VERTICAL_TAIL';
+ }else add(geom,tailMat,0,0,0).name='B787_VERTICAL_TAIL';
  const titleMat=new be({map:jc166LiveTexture(code,spec,'title'),transparent:true,depthWrite:false,toneMapped:false,fog:false});
  const logoMat=new be({map:jc166LiveTexture(code,spec,'tail'),transparent:true,depthWrite:false,toneMapped:false,fog:false});
  const stripeMat=new Xt({color:spec.stripe,roughness:.55,fog:false}),stripe2Mat=new Xt({color:spec.stripe2,roughness:.55,fog:false});
@@ -11997,7 +12109,7 @@ function jc175FleetB787Fallback(a,far=false,parked=false){
    g.setAttribute('position',new Ze(new Float32Array(vv),3));g.setIndex(new Ze(new Uint16Array(side>0?[0,2,1,1,2,3]:[0,1,2,1,3,2]),1));g.computeVertexNormals();mat.side=2;add(g,mat,0,0,0);
   }
   const title=add(new Ge(20,1.45),titleMat,side*(R+.045),Y+.86,-L*.17);title.rotation.y=side*Math.PI/2;title.name='AIRLINE_TITLE';
-  const logo=add(new Ge(3.0,3.0),logoMat,side*.265,Y+6.4,L*.402);logo.rotation.y=side*Math.PI/2;logo.name='AIRLINE_TAIL_MARK';
+  const logo=add(new Ge(3.0,3.0),logoMat,side*.265,Y+6.4,L*.402);logo.rotation.y=side*Math.PI/2;if(code==='SQ'||code==='OZ')logo.visible=false;logo.name='AIRLINE_TAIL_MARK';
  }
  {const cockpit=add(new Nn(1,far?8:14,8),dark,0,Y+R*.63,-L*.424);cockpit.scale.set(R*.80,R*.26,L*.035);
   const windows=[];
@@ -21665,7 +21777,7 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
     }
     for(const side of [-1,1])root.getObjectByName('JC271_OPERATOR_TAIL_'+side).visible=!result.fin;
     if(result.fin){assign(fin.userData.paint,result.atlas);fin.material=fin.userData.paint}else fin.material=finPaint;
-    asianaUV(root,v.code==='OZ');
+    jc280Tail(root,v.code);
     trim.color.set(v.style===0||v.style===5?v.key:'#CCDAE4');
     for(const flag of flags)flag.visible=v.showFlag;
     root.name='JC271_OWN_'+v.code+'_787_10';Object.assign(root.userData,{operator:v.code,airline:names[v.code],livery:v.name});
@@ -21681,9 +21793,13 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
    const oval=g.createRadialGradient(0,0,0,0,0,1);oval.addColorStop(0,'#12253744');oval.addColorStop(1,'#233A4A00');
    g.save();g.translate(427,176);g.scale(358,9);g.fillStyle=oval;g.fillRect(-1,-1,2,2);g.restore();
    fill('M639 99 L730 20 Q736 15 756 15 H782 L756 121Z',v.base);
-   if(p.fin){g.save();g.clip(new Path2D('M639 99 L730 20 Q736 15 756 15 H782 L756 121Z'));g.drawImage(p.fin,639,15,143,106);g.restore()}else g.drawImage(p.tail,690,42,66,66);
+   if(v.code==='SQ'||v.code==='OZ'){
+    g.save();g.fillStyle=sky;g.fillRect(635,13,151,110);
+    g.clip(new Path2D('M665 99L734 24Q741 15 755 15H768L731 99Z'));
+    g.drawImage(p.fin,665,15,103,84);g.restore()
+   }else if(p.fin){g.save();g.clip(new Path2D('M639 99 L730 20 Q736 15 756 15 H782 L756 121Z'));g.drawImage(p.fin,639,15,143,106);g.restore()}else g.drawImage(p.tail,690,42,66,66);
    const hull=new Path2D('M26 134 Q28 124 48 110 Q71 85 123 85 H658 C704 85 746 103 827 114 Q780 141 668 157 Q612 163 132 161 Q36 158 26 134Z');
-   g.save();g.clip(hull);if(v.code==='OZ'){g.fillStyle=v.body;g.fillRect(0,75,860,100);g.save();g.translate(639,15);g.scale(1.43,1.06);jc274Asiana(g);g.restore()}else g.drawImage(p.body,26,80,801,86);
+   g.save();g.clip(hull);if(v.code==='OZ'){g.fillStyle=v.body;g.fillRect(0,75,860,100);g.save();g.translate(768,15);g.scale(-103/503,84/350);g.translate(-40,-228);jc280Asiana(g,false);g.restore()}else g.drawImage(p.body,26,80,801,86);
    const gloss=g.createLinearGradient(0,85,0,162);gloss.addColorStop(0,'#61788C3A');gloss.addColorStop(.12,'#FFFFFF33');gloss.addColorStop(.5,'#FFFFFF00');gloss.addColorStop(1,'#06132661');
    g.fillStyle=gloss;g.fillRect(0,84,860,86);g.restore();g.strokeStyle='#3549614A';g.lineWidth=1;g.stroke(hull);
    fill('M47 111 L62 100 H84 L90 106 L74 111 Z','#192939');
@@ -21695,7 +21811,7 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
    }
    for(const x of [104,250,447,641]){g.save();g.translate(x,110);g.scale(14/g.canvas.width,28/g.canvas.height);jc275DoorArt(g);g.restore()}
    const coat=jc275Finish(v.code,v.base,v.key,state.wingPaint==='white');
-   fill('M720 117 L842 101 L770 121Z',coat.top);
+   fill('M720 117 L842 101 L770 121Z',v.code==='OZ'?'#17164e':coat.top);
    fill('M329 142 Q377 133 402 125 L640 68 L461 143 L385 148Z',coat.top);
    fill('M350 139 L640 68 L461 143 L385 148Z','#0313261c');
    fill('M402 125 L640 68 L630 72 L405 127Z','#c3d5e4');
@@ -21750,18 +21866,6 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
    if(['NH','TR','AK','BI','JL'].includes(k)){back=canvas(w,h);jc273Fin(back.getContext('2d'),k,true,true)}
    g.drawImage(back,w,0);return out
   }
-  function asianaUV(root,on){
-   const fin=root.getObjectByName('JC117_FIXED_FIN'),rudder=root.getObjectByName('JC117_RUDDER');
-   if(!on&&!fin.userData.oz)return;
-   if(!on){mapFin(fin);rudder.material=rudder.userData.originalPaint;fin.userData.oz=false;return}
-   if(!fin.userData.oz)rudder.userData.originalPaint=rudder.material;
-   for(const piece of [fin,rudder]){
-    const pos=piece.geometry.attributes.position,uv=[],r=piece===rudder;
-    for(let i=0;i<pos.count;i++)uv.push((.005+.99*(pos.getX(i)+(r?26.22:0)-19.6)/7.55+(pos.getZ(i)<0?1:0))*.5,(pos.getY(i)+(r?7:0)-6.25)/9.1);
-    piece.geometry.setAttribute('uv',new Ze(new Float32Array(uv),2))
-   }
-   rudder.material=fin.material;fin.userData.oz=true;
-  }
   function mapFin(fin){
    const geo=fin.geometry,pos=geo.attributes.position,uv=[];
    for(let i=0;i<pos.count;i++)uv.push((.005+.99*(pos.getX(i)-19.6)/6.65+(pos.getZ(i)<0?1:0))*.5,(pos.getY(i)-6.25)/9.1);
@@ -21784,7 +21888,7 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
    body.setAttribute('uv',new Ze(new Float32Array(uv),2));
    const texture=c=>{const tex=new li(c);tex.colorSpace='srgb';tex.needsUpdate=true;return tex};
    paintedBody.material.map=texture(kit.map);
-   mapFin(fin);fin.material=new be({map:texture(kit.tile),side:2,toneMapped:false});asianaUV(root,k==='OZ');
+   mapFin(fin);fin.material=new be({map:texture(kit.tile),side:2,toneMapped:false});if(k==='SQ'||k==='OZ')jc280Tail(root,k);
    root.traverse(o=>{if(o.name==='SQ_GOLD_BIRD_ON_NAVY_FIN')o.visible=false})
   }
   return {dress,mount,attach,choose,status:()=>({...state,operator:names[state.code],model:'787-10'}),options:()=>({...names})};
@@ -21947,8 +22051,8 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
    // Both flags at the centre-facing end of the title: after AIRLINES on the nose-left view; before SINGAPORE on the nose-right view.
    if(flagMat){const flag=wrapDecal(side,trafficSpec?-1.75:-4.74,7.90,trafficSpec?1.42:1.15,trafficSpec?.9467:.765,flagMat);if(!trafficSpec)ownFlags.push(flag);flag.name='JC122_SINGAPORE_FLAG_'+side;flag.renderOrder=5;}
    const emblem=addMesh(finRoot,trafficSpec?new Ge(2.2,3.5):new Ge(3.44,3.70),logoMat,trafficSpec?24.95:24.43,11.15,side*.255);emblem.name=trafficSpec?"SQ_GOLD_BIRD_ON_NAVY_FIN":"JC271_OPERATOR_TAIL_"+side;emblem.rotation.y=side===1?0:Math.PI;
-   // v119: reverse BOTH existing fin decals as requested.
-   emblem.scale.x=!trafficSpec||trafficSpec.code!=='SQ'?1:(side===1?1:-1);emblem.renderOrder=5;
+   // Fallback for the side decals. SQ normally uses the continuous fin mesh.
+   emblem.scale.x=!trafficSpec||trafficSpec.code!=='SQ'?1:(side===1?-1:1);emblem.renderOrder=5;
    // Engine and reverser sleeve
    const nacelle=addMesh(model,g.engine,enginePaint,0,3.4,side*engineZ);cowl(side);
    if(!trafficSpec){
@@ -26470,12 +26574,12 @@ for(const t of ['pointerdown','pointerup','click','touchstart','touchend'])root.
 window.addEventListener('resize',()=>sync(true));document.addEventListener('jc175-mcdu-layout',()=>sync(true));setInterval(sync,350);sync(true);
 })();
 </script>
-<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v279 · SUVARNABHUMI</div><script>
+<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v280 · SQ & OZ</div><script>
   setInterval(function(){
    const el=document.getElementById('jc175-directed-build');
    const d=window.__jc175GroundRenderHealth?.();
    if(!el||!d)return;
-   el.textContent='v279 · SUVARNABHUMI'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
+   el.textContent='v280 · SQ & OZ'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
    const q=window.__jc175QueueV8Health?.();if(q)el.textContent+=' · SIM QUEUE '+q.active+' · RWY '+q.runway+' · '+q.status+(q.error?' · ERR '+q.error:'');
    const owned=window.__jc175AutonomousStatus?.();if(owned)el.textContent+=' · AUTO '+owned.aircraft.length+' · COMPLETED '+owned.completed;
    el.title=d.lastError||'Observed ground contacts received by the game / rendered aircraft / camera-visible contacts. Off-screen models remain in the scene.';
