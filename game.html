@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="game-layout" content="design=390x844;min=320x480;critical=390x600">
-<title>Jetline Captain v280 · Singapore Airlines &amp; Asiana</title>
+<title>Jetline Captain v281 · Changi &amp; Seletar</title>
 <script id="jc256-route-bridge">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app",pending=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||!/^\/api\/flight-(route|details)$/.test(u.pathname)||(init?.method||input?.method||"GET").toUpperCase()!=="GET")return original(input,init);const cs=String(u.searchParams.get("callsign")||"").trim().toUpperCase();if(!/^[A-Z0-9]{2,4}[0-9][A-Z0-9]{0,5}$/.test(cs))return original(input,init);const key=u.pathname+":"+cs,hit=cache.get(key);if(hit&&Date.now()<hit.until)return Promise.resolve(hit.response.clone());let job=pending.get(key);if(!job){job=(async()=>{const query="?callsign="+encodeURIComponent(cs);const check=async(url,cross)=>{const r=await original(url,{mode:cross?"cors":"same-origin",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("Flight info HTTP "+r.status);const d=await r.clone().json();if(String(d?.callsign||"").trim().toUpperCase()!==cs)throw Error("Mismatched callsign");if(u.pathname.endsWith("route")&&d.found&&(!/^[A-Z0-9]{3,4}$/.test(d.origin||"")||!/^[A-Z0-9]{3,4}$/.test(d.destination||"")))throw Error("Incomplete route");if(!d.found&&/unavailable|retry later/i.test(String(d.note||"")))throw Error("Route provider unavailable");return {r,d};};let v;try{v=await check(root+u.pathname+query,true)}catch(e){v=await check(u.origin+u.pathname+query,false)}const positive=v.d.found||v.d.status==="found";cache.set(key,{until:Date.now()+(positive?600000:60000),response:v.r.clone()});if(cache.size>500)cache.delete(cache.keys().next().value);return v.r;})().finally(()=>pending.delete(key));pending.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc240-radar-fallback">(()=>{if(location.hostname!=="jetlinecaptain.higgsfield.app")return;const original=window.fetch.bind(window),root="https://jetlinecaptain.vercel.app";let cooldown=0;const inFlight=new Map(),cache=new Map();window.fetch=function(input,init){let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return original(input,init)}if(u.origin!==location.origin||u.pathname!=="/api/radar"||(init?.method||"GET").toUpperCase()!=="GET")return original(input,init);const key=u.searchParams.get("airport")+":"+Number(u.searchParams.get("lat")).toFixed(2)+":"+Number(u.searchParams.get("lon")).toFixed(2);const hit=cache.get(key);if(hit&&Date.now()-hit.at<25000)return Promise.resolve(hit.response.clone());let job=inFlight.get(key);if(!job){job=(async()=>{const valid=async(r)=>{if(!r.ok)throw Error("Radar HTTP "+r.status);const d=await r.clone().json(),at=Date.parse(d.asOf||d.fetchedAt||"");if(d.airport?.icao!==u.searchParams.get("airport")||!Array.isArray(d.aircraft)||!Number.isFinite(at)||Math.abs(Date.now()-at)>95000)throw Error("Invalid or stale radar snapshot");return r;};try{return await valid(await original(root+u.pathname+u.search,{mode:"cors",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)}))}catch(e){return await valid(await original(u.href,{cache:"no-store",signal:AbortSignal.timeout(15000)}))}})().then(r=>{cache.set(key,{at:Date.now(),response:r.clone()});if(cache.size>50)cache.delete(cache.keys().next().value);return r;}).finally(()=>inFlight.delete(key));inFlight.set(key,job)}return job.then(r=>r.clone())};})();</script>
 <script id="jc269-receiver">
@@ -89,7 +89,7 @@ async function request(q){
   catch(e){
    if(personal&&e.status!==400){
     d=await download('/api/radar?'+q+'&feed=fi','fi',code);
-   }else if(e.status!==429&&e.status!==400&&/^(WSSS|WSAP|WMKK|VTBS|VHHH|RPLL|WIII|RJTT|YSSY)$/.test(code)){
+   }else if(e.status!==429&&e.status!==400&&/^(WSSS|WSSL|WSAP|WMKK|VTBS|VHHH|RPLL|WIII|RJTT|YSSY)$/.test(code)){
     d=await download('/api/live-traffic?airport='+code,'main',code);
    }else throw e;
   }
@@ -517,7 +517,7 @@ body:has(.mcdu-overlay.open) #jc111-camera-tools{display:none}
 })();
 </script>
 <script>window.CONFIG = {
-  meta: { title: "Jetline Captain", slug: "jetline-captain", version: "v280", mode: "GAME", network: "universal", storeUrl: { ios: "", android: "" }, seed: 3036 },
+  meta: { title: "Jetline Captain", slug: "jetline-captain", version: "v281", mode: "GAME", network: "universal", storeUrl: { ios: "", android: "" }, seed: 3036 },
   uiSkin: "glass-cockpit",
   palette: { player: "#35608E", enemy: "#C2352B", reward: "#FF9A1F", hazard: "#FF4A3D", ground: "#3FA52E", backdrop: "#3E8EF0", hud: "#E9F3FF" },
   params: {
@@ -6777,7 +6777,12 @@ window.__jcV99FlightLabel=jcV99FlightLabel;
 const jcV79GateAircraftScale=.70;
 const JC175_WORLD_AIRCRAFT_SCALE=.50;
 function jc175IsA380(a){return /^(A388|A380(?:800)?)$/.test(jc162Type(a));}
-function jc175ReferenceSpan(a){return jc175IsA380(a)?79.8:68;}
+function jc175ReferenceSpan(a){
+ if(typeof jetTrafficActiveAirport==='function'&&jetTrafficActiveAirport()==='WSSL'&&typeof jc281Regional==='function'){
+  const k=jc281Regional(a);if(k)return k==='prop'?27:21
+ }
+ return jc175IsA380(a)?79.8:68
+}
 function jc157AircraftLength(a){
  const t=String(a?.type||a?.aircraftType||a?.aircraft_type||a?.t||a?.icaoType||a?.aircraft||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  const lengths={B788:60,B789:63,B78X:68,B772:64,B77W:74,B77L:64,B763:55,B764:61,B744:71,B748:76,B738:40,B739:43,B38M:40,B39M:43,A319:34,A320:38,A20N:38,A321:45,A21N:45,A332:60,A333:64,A339:64,A359:67,A35K:74,A388:72.7,E190:36,E195:41,AT72:27,DH8D:33};
@@ -10760,12 +10765,14 @@ function jetTrafficWorldPavementMake(){
  for(const pair of jetTraffic.worldRunways){
   // Original core game's playable runway already occupies this position.
   const bangkok=jetTrafficActiveAirport()==='VTBS';
-  if(!bangkok&&(pair===selected?.record||pair.id===selected?.record?.id))continue;
+  const seletar=jetTrafficActiveAirport()==='WSSL';
+  if(!seletar&&!bangkok&&(pair===selected?.record||pair.id===selected?.record?.id))continue;
   const A=jetTrafficWorldMapPoint(...pair.a),B=jetTrafficWorldMapPoint(...pair.b);
   if(!A||!B)continue;
   const length=Math.hypot(B.x-A.x,B.z-A.z);
   if(length<80||length>15000)continue;
   const dx=B.x-A.x,dz=B.z-A.z;
+  if(seletar){jc281Strip(parent,pair,A,B);rendered++;continue}
   if(bangkok){
    jc277BangkokStrip(parent,pair,A,B);
    rendered++;
@@ -12015,6 +12022,7 @@ function jc175TrafficNoseOffset(group){
  data.jc175NoseOffset=offset;return offset;
 }
 function jc175TrafficTakeoffRig(group,p,dt){
+ if(group.userData.props)for(const rotor of group.userData.props)rotor.rotation.z+=Math.min(.1,Number(dt)||0)*(p.onGround&&!(p.speedKt>1)?0:24);
  const parts=group.userData.jc168Parts;if(!parts)return;
  const step=Math.max(0,Math.min(.1,Number(dt)||.016)),power=Number(p.thrust)||0;
  for(const fan of parts.engineFans||[]){if(group.userData.jc175A380)fan.rotateY(step*(8+power*110));else fan.rotation.y+=step*(8+power*110);}
@@ -12042,7 +12050,58 @@ function jc175ApplyTrafficPose(group,pose){
  group.userData.jc175PathYaw=pose.yaw;group.userData.jc175PitchDeg=pose.pitch||0;group.userData.jc175SpeedKmh=pose.speedKmh??(Number(pose.speedKt)||0)*1.852;
 }
 // Exact own-ship surface profiles and components, reduced geometry detail only.
+function jc281Regional(a){
+ const t=String(a?.type||'').toUpperCase();
+ return /^(AT4[235]|AT7[256]|DH8[A-D]|SF34|C208|BE20)$/.test(t)?'prop':/^(GL[5-7]T|G[456]50|GLF[2-6]|C[567][02568][A-Z0-9]|FA[578][X0]|E[35]5P|LJ[4567][05])$/.test(t)?'jet':''
+}
+function jc281RegionalModel(a,far,parked){
+ const prop=jc281Regional(a)==='prop',root=new me(),B=jc268Builder(),F=jc268Frame([0,0],0,1);
+ const white=0xf2f5f6,dark=0x172836,trim=a.airlineIata==='FY'||/^FFM/.test(a.callsign||'')?0xef7922:prop?0x167987:0x1c4164;
+ const box=(...p)=>B.box(F,...p),plate=(p,col)=>B.quad('metal',col,...p);
+ const cyl=(z0,z1,y,r,x,col)=>{
+  for(let i=0;i<12;i++){
+   const p=(k,z,d)=>[x+d*Math.sin(k*Math.PI/6),y+d*Math.cos(k*Math.PI/6),z];
+   plate([p(i,z0,r),p(i,z1,r),p(i+1,z1,r),p(i+1,z0,r)],col);
+   for(const z of [z0,z1])plate([p(i,z,r),p(i+1,z,r),p(i,z,0),p(i,z,0)],z===z0?dark:0x556069)
+  }
+ };
+ const rings=[[-12,.1,2.3],[-11,.91,2.4],[-9.2,1.38,2.7],[6,1.38,2.7],[9,.85,3.05],[12,.18,3.68]];
+ for(let i=1;i<rings.length;i++)for(let k=0;k<16;k++){
+  const pt=(j,l)=>{const [z,r,y]=rings[j];return [r*Math.sin(l*Math.PI/8),y+r*Math.cos(l*Math.PI/8),z]};
+  plate([pt(i-1,k),pt(i,k),pt(i,k+1),pt(i-1,k+1)],i===2&&(k===0||k===1||k>=14)?dark:k===5||k===10?trim:white)
+ }
+ const gear=new me(),wheel=new Xt({color:0x232833});
+ for(const [x,z] of [[0,-8],[-1.52,2],[1.52,2]]){
+  const tyre=new Tt(new an(.42,.42,.41,8),wheel);tyre.rotation.z=Math.PI/2;tyre.position.set(x,.42,z);gear.add(tyre);
+  const strut=new Tt(new Ae(.15,1.6,.15),wheel);strut.position.set(x,1.19,z);gear.add(strut)
+ }
+ for(const s of [-1,1]){
+  for(let k=0;k<(prop?15:9);k++)box(s*1.314,3.07,-8+k*(prop?.89:1.42),.085,.373,.27,dark);
+  const y=prop?3.83:1.95,tip=prop?13.4:11;
+  for(const dy of [0,.2])plate([[0,y+dy,-2.6],[s*tip,y+dy+.72,prop?-1:4],[s*tip,y+dy+.72,prop?.4:5.4],[0,y+dy,2.3]],white);
+  box(s*tip,y+.96,prop?-.31:4.7,.12,.6,1.45,trim);
+  const x=s*(prop?4:2.05);
+  cyl(prop?-3.98:4.95,prop?1.43:8.43,prop?3.36:3.12,.71,x,white);
+  if(prop){
+   const fan=new me();fan.position.set(x,3.36,-4.05);
+   for(let i=0;i<3;i++){const blade=new Tt(new Ae(.135,3.94,.09),wheel);blade.rotation.z=i*Math.PI/3;fan.add(blade)}
+   root.add(fan);(root.userData.props||=[]).push(fan)
+  }
+  plate([[0,7.26,9],[s*4.35,7.31,10.54],[s*4.35,7.31,11.47],[0,7.26,11.53]],white)
+ }
+ plate([[0,3.32,6.9],[0,7.45,9.95],[0,7.45,11.59],[0,3.37,11.68]],trim);
+ box(0,7.22,10.7,.19,.21,1.69,white);
+ B.finish(root);root.add(gear);gear.visible=parked||!!a.onGround;
+ Object.assign(root.userData,{landingGear:gear,jc175NoseOffset:0,jc174Far:far,visualAsset:prop?'REGIONAL_TURBOPROP':'BUSINESS_JET',airline:'OTHER',callsign:jetTrafficCallsign(a),jc166Carrier:jc166LiveCarrier(a)});
+ if(!parked&&!a.simulatedDeparture&&!String(a.id).includes('-PARK-')){
+  const tag=document.createElement('div');tag.className='jc-live-flight-tag';tag.style.cssText='position:absolute;display:none;color:white;pointer-events:none;z-index:12;white-space:nowrap;transform:translate(-50%,-100%)';
+  (document.getElementById('ui')||document.body).appendChild(tag);root.userData.trafficTag=tag
+ }
+ return root
+}
+
 function jc175FleetB787(a,far=false,parked=false){
+ if(jetTrafficActiveAirport()==='WSSL'&&jc281Regional(a))return jc281RegionalModel(a,far,parked);
  if(jc175IsA380(a))return jc175BuildA380(a,far,parked);
  if(typeof window.__jc168BuildB787!=='function')return jc175FleetB787Fallback(a,far,parked);
  const code=jc166LiveCarrier(a),spec={...jc166LiveSpec(code),code,far,aircraftType:jc162Type(a)};
@@ -13271,6 +13330,24 @@ function jc179AirportNear(){
  const airport=jetTrafficActiveAirport(),ref=Yi(airport)?.arp||jetTraffic.liveRef;
  return jc179DistanceKm(jc179SceneCenter(),ref)<=JC179_SCENE_RANGE_KM;
 }
+// Assess runway-relative movement, never route intent from a callsign alone.
+function jc281Movement(p){
+ if(!p||p.simulated||p.radarOnly||p.predicted||p.simulatedDeparture||p.localLanding||p.observedContinuation||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return '';
+ const east=(p.lon-103.866697)*111.16,north=(p.lat-1.415506)*111.2;
+ const along=east*.55+north*.835,cross=east*.835-north*.55;
+ if(p.onGround)return Math.abs(along)<1.53&&Math.abs(cross)<.98?'GROUND':'';
+ if(p.altFt==null||p.altFt>4200||Math.abs(along)>12||Math.abs(cross)>Math.min(1.6,.58+.12*Math.abs(along)))return '';
+ const vs=p.verticalRateFpm??p.verticalRate;
+ if(!Number.isFinite(vs))return '';
+ const track=p.track??p.heading;
+ if(Number.isFinite(track)){
+  const cosine=Math.cos((track-33.33)*Math.PI/180);
+  if(Math.abs(cosine)<.68)return '';
+  if(Math.abs(along)>1.1&&((vs<0&&cosine*along>0)||(vs>0&&cosine*along<0)))return ''
+ }
+ return vs< -120?'ARRIVAL':vs>120?'DEPARTURE':''
+}
+
 function jetTrafficDrawLiveContacts(dt){
  const phase=E.phase,active=['taxi','takeoff','route','approach','rollout','taxiIn'].includes(phase);
  const now=Date.now();
@@ -13292,6 +13369,7 @@ function jetTrafficDrawLiveContacts(dt){
  // Do not synthesize contacts: every model retains the radar's ICAO24 identity.
  const runwayRank=new Map();
  const rank=a=>{
+  if(health.airport==='WSSL'&&jc281Movement(a))return a.onGround?-1350:-1300;
   const l=jetTraffic.stableTracks.get(a.id)?.localLanding;if(l?.gatePlan&&Number.isFinite(l.gateTaxiStart)&&jc175ArrivalTaxiPose(l.gatePlan,(now-l.gateTaxiStart)/1000).done)return -250;
   if(l)return -1200;
   if(jetTraffic.stableTracks.get(a.id)?.localDeparture||jetTraffic.stableTracks.get(a.id)?.directedDeparture)return -1150;
@@ -13316,7 +13394,7 @@ function jetTrafficDrawLiveContacts(dt){
  // Prioritize the nearest and runway-relevant planes before spending GPU time.
  // Detailed A350 models have many meshes; drawing 24 at once caused low FPS.
  const capacity=jcChangiDepartureHold()?(window.innerWidth<700?10:18):(window.innerWidth<700?9:14);
- const feedCandidates=feedFresh?jetTraffic.live.slice():[];
+ const feedCandidates=feedFresh?(health.airport==='WSSL'?jetTraffic.live.filter(a=>now-jetTraffic.liveAt+(a.seenPos||0)*1000<60000&&(!a.onGround||jc281Movement(a)==='GROUND')):jetTraffic.live.slice()):[];
  const known=new Set(feedCandidates.map(a=>a.id));
  for(const track of local){
   if(!known.has(track.id)&&track.lastRadarAircraft){
@@ -13497,7 +13575,8 @@ function jetTrafficDrawLiveContacts(dt){
   if(badge)badge.style.display='none';
   if(tag){
    const gateLabel=target.localLanding&&target.gate&&/TAXI|HOLD|PARKED/.test(target.stage)?' · '+(target.gateSource==='MANUAL GATE'?'MAN ':target.gateSource?.startsWith('PUBLISHED')?'GATE ':'EST ')+target.gate:'';
-   tag.textContent=jetTrafficCallsign(a)+gateLabel;
+   const label=health.airport==='WSSL'?(target.localLanding||target.localDeparture||target.directedDeparture?' · SIM':jc281Movement(a)==='GROUND'?' · GND':jc281Movement(a)==='ARRIVAL'?' · ARR?':jc281Movement(a)==='DEPARTURE'?' · DEP?':''):'';
+   tag.textContent=jetTrafficCallsign(a)+gateLabel+label;
    const landingNow=!!target.localLanding||!a.onGround&&(a.phase==='DESCENDING'||a.verticalRate<-150||
     /APPROACH|FINAL|ROLLOUT/.test(String(target.stage||''))||a.id===jetTraffic.arrivalId);
    const desktopLanding=!far&&landingNow&&window.innerWidth>=700;
@@ -16004,6 +16083,97 @@ function jc175QueueStep(item,items,dt,runwayFree,observed=[]){
 const jc175Vtbs={root:null,key:'',graph:null,gates:[],items:[],parked:[],used:new Set(),serial:0,next:0};
 // Suvarnabhumi. Use the mapped concourse corners as the local coordinate frame
 // so the roofs rotate with the pilot's departure or arrival runway.
+// Seletar, runway and terminal coordinates follow the local airport pack.
+function jc281Seletar(root,data,v){
+ const B=jc268Builder(),{box,quad,mark}=B,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const steel=0x4b626d,glass=0x326579,cream=0xf1eee3,amber=0xffca4e;
+ data.terminals.forEach((poly,j)=>{
+  const [a,b,,d]=poly.map(jc175VtbsPoint),w=dist(a,b),depth=dist(a,d);
+  const F=jc268Frame([(a[0]+b[0])/2,(a[1]+b[1])/2],(a[0]-d[0])/depth,(a[1]-d[1])/depth);
+  const P=F.xyz;
+  if(j){
+   const n=5,unit=w/n;
+   for(let i=0;i<n;i++){
+    const x=(i-2)*unit,h=12+(i%2)*1.8;
+    box(F,x,h/2,-depth/2,unit*.95,h,depth,0xc1cace);
+    box(F,x,h*.37,.13,unit*.84,h*.74,.34,i===2?0x223644:0x97a8b1);
+    for(let k=-3;k<=3;k++)box(F,x+k*unit*.12,h*.37,.38,.11,h*.74,.17,steel);
+    box(F,x,h*.84,.3,unit*.88,1.04,.17,glass,'glass');
+    for(const s of [-1,1])quad('metal',cream,P(x,h+2.2,1),P(x+s*unit*.49,h,1),P(x+s*unit*.49,h,-depth),P(x,h+2.2,-depth))
+   }
+   return
+  }
+  box(F,0,4.18,-depth/2,w,8.36,depth,glass,'glass');
+  box(F,0,1.02,.05,w,2,.28,0xcbd4d4);
+  for(let z=2;z<9;z+=2)box(F,0,z,.14,w,.11,.22,steel);
+  for(let i=-20;i<=20;i++){
+   const x=w*i/40;
+   box(F,x,4,.23,.12,8,.31,steel);
+   if(i%2===0){box(F,x,3.26,2.9,.26,6.52,.32,cream);box(F,x,4.9,.38,w*.021,.14,.19,0xffe8b5,'lit')}
+  }
+  box(F,0,6.62,2.19,w+2,.27,4.71,cream);box(F,0,6.51,4.44,w+2,.26,.16,steel);
+  for(let i=-12;i<=12;i++){
+   const x=i*w/25,t=w/25;
+   for(const s of [-1,1]){
+    const k=x+t*.5*s;
+    quad('metal',0xc7d1d1,P(x,9.35,2),P(k,8.56,2),P(k,8.56,-depth-2),P(x,9.35,-depth-2));
+    quad('metal',cream,P(x,9.35,2),P(k,8.56,2),P(k,8.14,2),P(x,8.14,2))
+   }
+  }
+  const c=document.createElement('canvas');c.width=1024;c.height=96;const ctx=c.getContext('2d');
+  ctx.fillStyle='#193743';ctx.fillRect(0,0,1024,96);ctx.fillStyle='#fff7d8';ctx.textAlign='center';ctx.font='bold 64px Arial';ctx.fillText('S E L E T A R    A I R P O R T',512,71,980);
+  quad('sign',0xffffff,P(-12,6.73,2.2),P(12,6.73,2.2),P(12,8.98,2.2),P(-12,8.98,2.2));
+  B.batches.sign.canvas=c;B.batches.sign.uv.push(0,0,1,0,1,1,0,0,1,1,0,1);
+  for(const s of [-1,1]){
+   const x=s*w*.43;
+   box(F,x,4.2,-5,5,8.4,9,0xddd7bd);
+   for(let j=-3;j<=3;j++)box(F,x+j*.65,4.2,.01,.25,8.4,1.22,0xb57846)
+  }
+ });
+ for(const g of v.gates){
+  const F=jc268Frame(g.door,-g.dx,-g.dz),d=dist(g.park,g.door);
+  for(const s of [-1,1])mark(F.at(s*10,6),F.at(s*10,d+7),.24,.269,0xc25347);
+  for(let j=4;j<d-6;j+=1.7)mark(F.at(-4,j),F.at(-2,j),.63,.268,cream);
+  mark(F.at(-2,d-5),F.at(2,d-5),.23,.27,amber)
+ }
+ B.finish(root);root.userData.seletar={remote:v.gates.length,hangars:5}
+}
+function jc281Strip(parent,pair,A,D){
+ const length=Math.hypot(D.x-A.x,D.z-A.z),w=Math.max(28,46*A.scale),scale=length/1836;
+ const c=document.createElement('canvas');c.width=256;c.height=4096;const g=c.getContext('2d');
+ g.scale(c.width/46,c.height/1836);g.fillStyle='#43494d';g.fillRect(0,0,46,1836);
+ for(let i=0;i<4400;i++){
+  g.fillStyle=i%2?'#ffffff0d':'#00000012';g.fillRect(i*13.7161%46,i*73.637%1836,.38,4.19)
+ }
+ g.fillStyle='#f0efdc';for(const x of [.52,45])g.fillRect(x,0,.48,1836);
+ for(let d=150;d<1670;d+=48)g.fillRect(22.75,d,.5,25);
+ for(const [i,code] of ['03','21'].entries()){
+  g.save();if(i){g.translate(46,1836);g.rotate(Math.PI)}
+  g.fillStyle='#eeeee3';
+  for(let j=0;j<12;j++)g.fillRect(3.55+j*3.24+(j>=6?.9:0),1836-36,1.68,31);
+  g.save();g.translate(23,1769);g.scale(.61,1.34);g.font='bold 29px Arial';g.textAlign='center';g.fillText(code,0,0);g.restore();
+  for(const x of [7,34]){
+   g.fillRect(x,1836-342,5,42);
+   for(let k=0;k<2;k++)for(const d of [150,450,600])g.fillRect(x+1.9*k,1836-d-20,1.1,20);
+  }
+  for(let j=0;j<54;j++){
+   g.fillStyle='#15181a20';g.fillRect(23+(j%2?1:-1)*(1.5+j*1.173%3),1280+(j*37)%220,.17,40+j%5*18)
+  }
+  g.restore()
+ }
+ const tex=new li(c);tex.colorSpace=ke;tex.anisotropy=4;
+ const runway=new Tt(new Ge(w,length),new Xt({map:tex,roughness:.93,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+ runway.rotation.order='YXZ';runway.rotation.set(-Math.PI/2,Math.atan2(A.x-D.x,A.z-D.z),0);
+ runway.position.set((A.x+D.x)/2,.266,(A.z+D.z)/2);runway.name='WSSL_RUNWAY_03_21';runway.receiveShadow=true;parent.add(runway);
+ const F=jc268Frame([A.x,A.z],(D.x-A.x)/length,(D.z-A.z)/length),B=jc268Builder();
+ for(const s of [-1,1]){
+  for(let j=0;j<=31;j++)B.box(F,s*(w/2+.58),.42,j*length/31,.31,.24,.32,j<10||j>21?0xffdf81:0xfffde5,'lit');
+  for(let j=0;j<=12;j++)B.box(F,(j-6)*w/13,.414,s<0?.5:length-.5,.45,.21,.32,0x51ff9b,'lit');
+  for(let j=1;j<=6;j++)B.box(F,0,.36,s<0?-j*22*scale:length+j*22*scale,2.4,.19,.22,0xfff0be,'lit')
+ }
+ B.finish(parent)
+}
+
 function jc277Bangkok(root,data,stands){
  const main=data.terminals[0].map(jc175VtbsPoint);
  const satellite=data.terminals[1].map(jc175VtbsPoint);
@@ -16371,7 +16541,7 @@ function jc175VtbsBuild(v){
   }
  }
  for(const [width,h,y,mat] of [[bangkok?19:14,.08,.15,taxi],[bangkok?.42:.65,.025,.23,yellow]]){const batch=new _n(new Ae(1,1,1),mat,pavementLines.length),dummy=new me();pavementLines.forEach(([a,b,d],i)=>{dummy.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);dummy.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);dummy.scale.set(width,h,d);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;root.add(batch);}
- data.terminals.forEach((p,i)=>{polygon(p,i?15:20,.22,[wall,glass]);const pp=p.map(jc175VtbsPoint),center=[pp.reduce((s,x)=>s+x[0],0)/pp.length,pp.reduce((s,x)=>s+x[1],0)/pp.length];const name=data.labels?.[i]||(airport==='VTBS'?(i?'SAT-1':'MAIN TERMINAL'):'');if(name)label(name.length>24?name.replace('KLIA ','').replace(' (',' / ').replace(')','').slice(0,31):name,center,55,120);});
+ if(airport==='WSSL')jc281Seletar(root,data,v);else data.terminals.forEach((p,i)=>{polygon(p,i?15:20,.22,[wall,glass]);const pp=p.map(jc175VtbsPoint),center=[pp.reduce((s,x)=>s+x[0],0)/pp.length,pp.reduce((s,x)=>s+x[1],0)/pp.length];const name=data.labels?.[i]||(airport==='VTBS'?(i?'SAT-1':'MAIN TERMINAL'):'');if(name)label(name.length>24?name.replace('KLIA ','').replace(' (',' / ').replace(')','').slice(0,31):name,center,55,120);});
  if(data.skybridge){const [a,b]=data.skybridge.map(jc175VtbsPoint);segment(a,b,10,5,32,glass);label('SKY BRIDGE',[(a[0]+b[0])/2,(a[1]+b[1])/2],45,70);}
  for(const g of v.gates){if(!bangkok)label(g.gate,g.park,10,18);if(g.terminal!=='REMOTE STAND'&&!bangkok)segment(g.door,[g.park[0]+g.dx*13,g.park[1]+g.dz*13],3.2,.3,3.29,wall);segment(g.park,g.lead,.6,.025,.24,yellow);}
  if(jc175SimEnabled())jc175BuildSimParked(v,airport);
@@ -16380,9 +16550,9 @@ function jc175VtbsBuild(v){
 function jc175BuildSimParked(v,airport){
  const root=v.root;if(!root||v.parked.length)return;
  // Bound the aircraft mesh budget; all mapped passenger gate identifiers remain visible.
- const codes=airport==='VTBS'?['TG','SQ','TG','CX','EK','TG','QR','JL','MH','TG','BR','KE','TR','NH','TG','OZ']:airport==='WMKI'?['TR','AK']:airport==='WMKD'?['TR','MH']:(airport==='VTSS'||airport==='VTCT')?['TR','TG','FD','SL','VZ']:airport==='VTSM'?['PG','TR']:airport==='VTSG'?['TR','TG','FD','SL','VZ','AK','MH']:airport==='ROAH'?['TR','NH','JL','MM','NU','BC','BR','CI','CX']:airport==='LOWW'?['OS','TR','LH','FR','W6','EW','EK','QR','BA']:airport==='VTCC'?['TR','TG','FD','DD','SL','VZ','CX','AK']:airport==='RKPC'?['TR','KE','OZ','7C','TW','LJ','BX','CZ']:airport==='KEWR'?['UA','SQ','AA','DL','B6','AC','EK','LH','BA']:airport==='EGCC'?['SQ','BA','EK','QR','LH','U2','FR']:airport==='EGKK'?['SQ','U2','BA','EK','VY','FR']:airport==='LIRF'?['AZ','SQ','FR','U2','LH','AF','BA','EK','QR']:airport==='EKCH'?['SK','SQ','DY','D8','LH','BA','KL','AF','EK']:['YPAD','YBCS','YPDN','YSWS'].includes(airport)?['SQ','QF','VA','JQ','NZ','MH']:airport==='OERK'?['SQ','SV','XY','F3','EK','QR']:airport==='RJFF'?['SQ','JL','NH','CX','KE']:airport==='VCBI'?['UL','SQ','EK','QR']:airport==='VGHS'?['BG','SQ','BS','EK','QR']:airport==='VQPR'?['KB','B3']:airport==='LOWI'?['OS','LH','EW','U2','LS']:airport==='VNKT'?['RA','SQ','TG','AI']:airport==='ZULS'?['TV','CA','MU','CZ','3U','HU','ZH','SQ']:airport==='VRMM'?['SQ','EK','QR','UL','Q2']:['VAAH','VOBL','VOMM','VOHS','VOCI','VECC'].includes(airport)?['AI','6E','IX','SQ','EK','QR']:['VDTI','VDSA'].includes(airport)?['SQ','K6','KT','VN','TG']:airport==='RKPK'?['KE','BX','LJ','SQ','OZ']:airport==='RJGG'?['NH','JL','SQ','CX','KE']:['ZBAD','ZUCK','ZSHC','ZGSZ','ZSAM'].includes(airport)?['CA','CZ','MU','HU','MF','ZH','SQ','CX']:airport==='WBSB'?['BI','SQ','AK']:airport==='RPVM'?['PR','5J','SQ','TR']:['VVDN','VVNB'].includes(airport)?['VN','VJ','SQ','TR']:airport==='WIMM'?['GA','ID','JT','SQ','AK']:airport==='WMKP'?['MH','AK','FY','SQ','TR']:airport==='VTSP'?['TG','FD','SQ','TR','PG']:airport==='VYYY'?['8M','UB','SQ','TG']:airport==='LGAV'?['A3','OA','GQ','FR','U2','BA','LH','AF','EK','TR']:airport==='LGTS'?['A3','OA','GQ','FR','U2','LH','EW','W6']:airport==='LPPT'?['TP','U2','FR','IB','VY','BA','LH','AF','KL','EK']:airport==='LPPR'?['TP','FR','U2','IB','VY','LH','AF','KL']:airport==='LEMD'?['IB','UX','I2','VY','FR','BA','LH','AF','KL','EK']:airport==='LEMG'?['IB','VY','FR','U2','LS','BA','LH','KL','UX','DY']:airport==='NZCH'?['NZ','JQ','QF','SQ','CX','EK','FJ']:airport==='NZWN'?['NZ','JQ','QF','FJ']:airport==='FAOR'?['SA','4Z','FA','SQ','BA','EK','QR','LH','ET','KL']:airport==='FACT'?['FA','4Z','SA','SQ','BA','EK','QR','LH','KL','ET']:airport==='WADD'?['GA','QZ','JT','SQ','JQ','QF','ID','TR','MH','CX']:airport==='WARR'?['GA','JT','ID','QZ','SQ','TR','MH','QG']:airport==='ZGGG'?['CZ','MU','CA','ZH','SQ','HU','FM','CX','QR','EK']:airport==='ZUTF'?['3U','CA','MU','CZ','SQ','ZH','HU','TV','FM','HO']:airport==='ZSPD'?['MU','FM','CA','CZ','SQ','HO','NH','JL','CX','LH']:airport==='ZBAA'?['CA','HU','MU','CZ','SQ','CX','NH','JL','LH','AF']:airport==='CYVR'?['AC','WS','SQ','CX','NH','JL','BR','UA','AS','LH']:airport==='CYYZ'?['AC','WS','TS','PD','AA','UA','BA','LH','EK','QR']:airport==='KSFO'?['UA','AS','SQ','DL','AA','NH','JL','BR','CX','LH']:airport==='KSEA'?['AS','DL','SQ','UA','AA','NH','JL','BR','KE','LH']:airport==='KJFK'?['DL','B6','AA','SQ','BA','AF','LH','EK','QR','UA']:airport==='KLAX'?['AA','DL','UA','WN','SQ','QF','NH','JL','KE','BR']:airport==='LEBL'?['VY','IB','SQ','FR','U2','LH','AF','KL','EK','QR']:airport==='LTFM'?['TK','SQ','LH','BA','AF','KL','EK','QR','EY','MS']:airport==='LSZH'?['LX','WK','SQ','LH','BA','AF','KL','EK','QR','UA']:airport==='LIMC'?['U2','NO','SQ','EK','QR','LH','BA','AF','KL','TK']:airport==='EDDF'?['LH','DE','SQ','UA','AC','BA','AF','KL','EK','QR']:airport==='EHAM'?['KL','HV','SQ','DL','BA','AF','LH','EK','QR','UA']:airport==='EGLL'?['BA','VS','SQ','LH','AF','UA','AA','EK','QR','CX']:airport==='LFPG'?['AF','TO','U2','SQ','DL','AA','LH','EK','QR','BA']:airport==='VIDP'?['AI','6E','SG','IX','SQ','EK','QR','BA','LH','CX']:airport==='VABB'?['AI','6E','SG','IX','SQ','EK','QR','EY','BA','LH']:airport==='OMDB'?['EK','FZ','SQ','QR','BA','LH','CX','AI','TK','AF']:airport==='OTHH'?['QR','BA','WY','RJ','TK','AA','CX','MH','AI','KU']:airport==='RJAA'?['JL','NH','SQ','GK','ZG','CX','BR','KE','UA','AA']:airport==='RJBB'?['JL','NH','MM','SQ','CX','BR','KE','TG','VJ','QR']:airport==='RPLL'?['PR','5J','Z2','SQ','CX','JL','NH','KE','BR','MH']:airport==='VVTS'?['VN','VJ','QH','SQ','CX','BR','KE','JL','NH','TG']:airport==='YPPH'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','MH','TR']:airport==='NZAA'?['NZ','QF','JQ','SQ','FJ','CX','EK','QR','UA','AA']:airport==='YMML'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','MH','TG']:airport==='YBBN'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','FJ','BR']:airport==='RKSI'?['KE','OZ','SQ','TW','7C','LJ','BR','CX','JL','NH']:airport==='YSSY'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','UA','AA']:airport==='RCTP'?['BR','CI','JX','SQ','CX','JL','NH','TG','KE','TR']:airport==='RJTT'?['JL','NH','SQ','HD','BC','CX','BR','KE','OZ','LH','AF','BA']:airport==='VHHH'?['CX','HX','UO','SQ','BR','CI','JL','NH','KE','EK','QR','TG']:airport==='WMKK'?['MH','AK','SQ','OD','TR','CX','QR','EK']:airport==='WIII'?['GA','ID','SQ','QZ','JT','CX','QR','MH']:['TG','PG','SQ','CX','EK','QR','BR','JL','NH','KE','CI','VN'];
+ const codes=airport==='WSSL'?['','', '', '', 'FY','FY','FY','FY']:airport==='VTBS'?['TG','SQ','TG','CX','EK','TG','QR','JL','MH','TG','BR','KE','TR','NH','TG','OZ']:airport==='WMKI'?['TR','AK']:airport==='WMKD'?['TR','MH']:(airport==='VTSS'||airport==='VTCT')?['TR','TG','FD','SL','VZ']:airport==='VTSM'?['PG','TR']:airport==='VTSG'?['TR','TG','FD','SL','VZ','AK','MH']:airport==='ROAH'?['TR','NH','JL','MM','NU','BC','BR','CI','CX']:airport==='LOWW'?['OS','TR','LH','FR','W6','EW','EK','QR','BA']:airport==='VTCC'?['TR','TG','FD','DD','SL','VZ','CX','AK']:airport==='RKPC'?['TR','KE','OZ','7C','TW','LJ','BX','CZ']:airport==='KEWR'?['UA','SQ','AA','DL','B6','AC','EK','LH','BA']:airport==='EGCC'?['SQ','BA','EK','QR','LH','U2','FR']:airport==='EGKK'?['SQ','U2','BA','EK','VY','FR']:airport==='LIRF'?['AZ','SQ','FR','U2','LH','AF','BA','EK','QR']:airport==='EKCH'?['SK','SQ','DY','D8','LH','BA','KL','AF','EK']:['YPAD','YBCS','YPDN','YSWS'].includes(airport)?['SQ','QF','VA','JQ','NZ','MH']:airport==='OERK'?['SQ','SV','XY','F3','EK','QR']:airport==='RJFF'?['SQ','JL','NH','CX','KE']:airport==='VCBI'?['UL','SQ','EK','QR']:airport==='VGHS'?['BG','SQ','BS','EK','QR']:airport==='VQPR'?['KB','B3']:airport==='LOWI'?['OS','LH','EW','U2','LS']:airport==='VNKT'?['RA','SQ','TG','AI']:airport==='ZULS'?['TV','CA','MU','CZ','3U','HU','ZH','SQ']:airport==='VRMM'?['SQ','EK','QR','UL','Q2']:['VAAH','VOBL','VOMM','VOHS','VOCI','VECC'].includes(airport)?['AI','6E','IX','SQ','EK','QR']:['VDTI','VDSA'].includes(airport)?['SQ','K6','KT','VN','TG']:airport==='RKPK'?['KE','BX','LJ','SQ','OZ']:airport==='RJGG'?['NH','JL','SQ','CX','KE']:['ZBAD','ZUCK','ZSHC','ZGSZ','ZSAM'].includes(airport)?['CA','CZ','MU','HU','MF','ZH','SQ','CX']:airport==='WBSB'?['BI','SQ','AK']:airport==='RPVM'?['PR','5J','SQ','TR']:['VVDN','VVNB'].includes(airport)?['VN','VJ','SQ','TR']:airport==='WIMM'?['GA','ID','JT','SQ','AK']:airport==='WMKP'?['MH','AK','FY','SQ','TR']:airport==='VTSP'?['TG','FD','SQ','TR','PG']:airport==='VYYY'?['8M','UB','SQ','TG']:airport==='LGAV'?['A3','OA','GQ','FR','U2','BA','LH','AF','EK','TR']:airport==='LGTS'?['A3','OA','GQ','FR','U2','LH','EW','W6']:airport==='LPPT'?['TP','U2','FR','IB','VY','BA','LH','AF','KL','EK']:airport==='LPPR'?['TP','FR','U2','IB','VY','LH','AF','KL']:airport==='LEMD'?['IB','UX','I2','VY','FR','BA','LH','AF','KL','EK']:airport==='LEMG'?['IB','VY','FR','U2','LS','BA','LH','KL','UX','DY']:airport==='NZCH'?['NZ','JQ','QF','SQ','CX','EK','FJ']:airport==='NZWN'?['NZ','JQ','QF','FJ']:airport==='FAOR'?['SA','4Z','FA','SQ','BA','EK','QR','LH','ET','KL']:airport==='FACT'?['FA','4Z','SA','SQ','BA','EK','QR','LH','KL','ET']:airport==='WADD'?['GA','QZ','JT','SQ','JQ','QF','ID','TR','MH','CX']:airport==='WARR'?['GA','JT','ID','QZ','SQ','TR','MH','QG']:airport==='ZGGG'?['CZ','MU','CA','ZH','SQ','HU','FM','CX','QR','EK']:airport==='ZUTF'?['3U','CA','MU','CZ','SQ','ZH','HU','TV','FM','HO']:airport==='ZSPD'?['MU','FM','CA','CZ','SQ','HO','NH','JL','CX','LH']:airport==='ZBAA'?['CA','HU','MU','CZ','SQ','CX','NH','JL','LH','AF']:airport==='CYVR'?['AC','WS','SQ','CX','NH','JL','BR','UA','AS','LH']:airport==='CYYZ'?['AC','WS','TS','PD','AA','UA','BA','LH','EK','QR']:airport==='KSFO'?['UA','AS','SQ','DL','AA','NH','JL','BR','CX','LH']:airport==='KSEA'?['AS','DL','SQ','UA','AA','NH','JL','BR','KE','LH']:airport==='KJFK'?['DL','B6','AA','SQ','BA','AF','LH','EK','QR','UA']:airport==='KLAX'?['AA','DL','UA','WN','SQ','QF','NH','JL','KE','BR']:airport==='LEBL'?['VY','IB','SQ','FR','U2','LH','AF','KL','EK','QR']:airport==='LTFM'?['TK','SQ','LH','BA','AF','KL','EK','QR','EY','MS']:airport==='LSZH'?['LX','WK','SQ','LH','BA','AF','KL','EK','QR','UA']:airport==='LIMC'?['U2','NO','SQ','EK','QR','LH','BA','AF','KL','TK']:airport==='EDDF'?['LH','DE','SQ','UA','AC','BA','AF','KL','EK','QR']:airport==='EHAM'?['KL','HV','SQ','DL','BA','AF','LH','EK','QR','UA']:airport==='EGLL'?['BA','VS','SQ','LH','AF','UA','AA','EK','QR','CX']:airport==='LFPG'?['AF','TO','U2','SQ','DL','AA','LH','EK','QR','BA']:airport==='VIDP'?['AI','6E','SG','IX','SQ','EK','QR','BA','LH','CX']:airport==='VABB'?['AI','6E','SG','IX','SQ','EK','QR','EY','BA','LH']:airport==='OMDB'?['EK','FZ','SQ','QR','BA','LH','CX','AI','TK','AF']:airport==='OTHH'?['QR','BA','WY','RJ','TK','AA','CX','MH','AI','KU']:airport==='RJAA'?['JL','NH','SQ','GK','ZG','CX','BR','KE','UA','AA']:airport==='RJBB'?['JL','NH','MM','SQ','CX','BR','KE','TG','VJ','QR']:airport==='RPLL'?['PR','5J','Z2','SQ','CX','JL','NH','KE','BR','MH']:airport==='VVTS'?['VN','VJ','QH','SQ','CX','BR','KE','JL','NH','TG']:airport==='YPPH'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','MH','TR']:airport==='NZAA'?['NZ','QF','JQ','SQ','FJ','CX','EK','QR','UA','AA']:airport==='YMML'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','MH','TG']:airport==='YBBN'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','FJ','BR']:airport==='RKSI'?['KE','OZ','SQ','TW','7C','LJ','BR','CX','JL','NH']:airport==='YSSY'?['QF','VA','JQ','SQ','NZ','EK','QR','CX','UA','AA']:airport==='RCTP'?['BR','CI','JX','SQ','CX','JL','NH','TG','KE','TR']:airport==='RJTT'?['JL','NH','SQ','HD','BC','CX','BR','KE','OZ','LH','AF','BA']:airport==='VHHH'?['CX','HX','UO','SQ','BR','CI','JL','NH','KE','EK','QR','TG']:airport==='WMKK'?['MH','AK','SQ','OD','TR','CX','QR','EK']:airport==='WIII'?['GA','ID','SQ','QZ','JT','CX','QR','MH']:['TG','PG','SQ','CX','EK','QR','BR','JL','NH','KE','CI','VN'];
  const ordered=airport==='VTBS'?jc277BangkokParking(v.gates):v.gates.slice().sort((a,b)=>a.gate.localeCompare(b.gate)),step=airport==='VTBS'?1:Math.max(1,Math.floor(ordered.length/(window.innerWidth<700?12:20)));
- for(let i=0;i<ordered.length;i+=step){const g=ordered[i],a={id:airport+'-PARK-'+g.gate,callsign:'SIM PARK '+g.gate,airlineIata:codes[i%codes.length],type:i%9===0&&g.terminal==='SAT-1'?'A388':'B78X',onGround:true};const model=jc174FarPlane(a);model.userData.trafficTag?.remove();model.userData.trafficTag=null;model.userData.source='SIMULATED '+airport+' PARKED';model.scale.setScalar(jc175ReferenceSpan(a)*JC175_WORLD_AIRCRAFT_SCALE/jc157UnscaledFootprint(model));model.position.set(g.park[0],.26,g.park[1]);model.rotation.y=g.yaw;if(model.userData.landingGear)model.userData.landingGear.visible=true;root.add(model);v.parked.push({gate:g.gate,a,model});}
+ for(let i=0;i<ordered.length;i+=step){const g=ordered[i],a={id:airport+'-PARK-'+g.gate,callsign:'SIM PARK '+g.gate,airlineIata:codes[i%codes.length],type:airport==='WSSL'?(g.gate.startsWith('R')?'AT76':'GLF5'):i%9===0&&g.terminal==='SAT-1'?'A388':'B78X',onGround:true};const model=jc174FarPlane(a);model.userData.trafficTag?.remove();model.userData.trafficTag=null;model.userData.source='SIMULATED '+airport+' PARKED';model.scale.setScalar(jc175ReferenceSpan(a)*JC175_WORLD_AIRCRAFT_SCALE/jc157UnscaledFootprint(model));model.position.set(g.park[0],.26,g.park[1]);model.rotation.y=g.yaw;if(model.userData.landingGear)model.userData.landingGear.visible=true;root.add(model);v.parked.push({gate:g.gate,a,model});}
 }
 // Simulated departure queue, explicitly separate from the real ADS-B feed.
 const jc175QueueV8Health={airport:'',runway:'',status:'WAITING FOR AIRPORT',active:0,completed:0,error:''};
@@ -16429,13 +16599,13 @@ function jc175QueueV8Seed(state,airport,scene){
  if(!network||!choice){health.status='NO MAPPED RUNWAY SELECTION';return 0;}
  const plan=jc175QueueV8Template(network,choice);
  if(!plan){health.status='NO VALID TAXI CONNECTOR';return 0;}
- const limit=Math.min(Math.min(innerWidth,innerHeight)<600?2:3,Math.max(1,Math.floor((plan.taxi.length-20)/65)+1)),codes=airport==='WSSS'?['SQ','TR','CX']:airport==='VTBS'?['TG','PG','SQ']:['SQ','CX','EK'];
+ const limit=Math.min(Math.min(innerWidth,innerHeight)<600?2:3,Math.max(1,Math.floor((plan.taxi.length-20)/65)+1)),codes=airport==='WSSL'?['FY','FY']:airport==='WSSS'?['SQ','TR','CX']:airport==='VTBS'?['TG','PG','SQ']:['SQ','CX','EK'];
  const observed=jetTrafficLiveFresh()?jetTraffic.live.filter(a=>a.onGround).map(a=>jetTrafficWorldMapPoint(a.lat,a.lon)).filter(Boolean):[];
  let count=0;
  for(let i=0;i<limit;i++){
   const d=Math.max(0,plan.taxi.length-25-i*65),elapsed=3+d/6,pose=jc175DeparturePose(plan,elapsed,false);
   if(Math.hypot(pose.x-E.plane.x,pose.z-E.plane.z)<50||jc175ManagedQueue(state.items).some(o=>o.pose?.onGround&&Math.hypot(pose.x-o.pose.x,pose.z-o.pose.z)<50))continue;
-  const serial=++state.serial,a={id:airport+'-SIM-QUEUE-'+serial,callsign:'SIM DEP '+serial,airlineIata:codes[i%codes.length],type:i===2?'A388':'B78X',onGround:true,simulatedDeparture:true};
+  const serial=++state.serial,a={id:airport+'-SIM-QUEUE-'+serial,callsign:'SIM DEP '+serial,airlineIata:codes[i%codes.length],type:airport==='WSSL'?'AT76':i===2?'A388':'B78X',onGround:true,simulatedDeparture:true};
   const model=jetTrafficBuildLivePlane(a);model.userData.trafficTag?.remove();model.userData.trafficTag=null;model.userData.source='SIMULATED RUNWAY QUEUE · NOT ADS-B';model.name=a.id;
   model.scale.setScalar(jc175ReferenceSpan(a)*JC175_WORLD_AIRCRAFT_SCALE/jc157UnscaledFootprint(model));
   jc175ApplyTrafficPose(model,pose);scene.add(model);
@@ -17284,7 +17454,7 @@ function jc268Build(L,airport){
  let seed=0;for(const c of airport)seed+=c.charCodeAt(0);
  let panels=0,skylights=0,bridges=0,painted=0;
  for(const [i,poly] of terminals.entries()){
-  if(names[i]==='JEWEL')continue;
+  if(names[i]==='JEWEL'||airport==='WSSL')continue;
   let area=0;for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length];area+=a[0]*b[1]-a[1]*b[0];}
   const sign=area>0?1:-1,roof=generic?18.45:(i?15:20)+.22;
   for(let j=0;j<poly.length;j++){
@@ -17312,7 +17482,7 @@ function jc268Build(L,airport){
  }
  edges.sort((a,b)=>b.len-a.len);
  // Roof lanterns, vents and shading fins stay inside the terminal outline.
- if(!sin&&airport!=='VTBS')for(const {F,len,i} of edges){
+ if(!sin&&airport!=='VTBS'&&airport!=='WSSL')for(const {F,len,i} of edges){
   if(len<11||skylights>=(small?52:130))break;
   const roof=generic?18.45:(i?15:20)+.22;
   for(let x=-len/2+6;x<len/2-4&&skylights<(small?52:130);x+=16){
@@ -17442,6 +17612,7 @@ function jc268Build(L,airport){
    const u=(xx+1)/1024,v=(xx+127)/1024,b=1-(yy+63)/c.height,t=1-(yy+1)/c.height;
    batch.uv.push(u,b,v,b,v,t,u,b,v,t,u,t);signs++;
   }
+  if(airport==='WSSL')continue;
   if(sin){bridges++;continue;}
   if(end<5||bridges>=(small&&airport!=='VTBS'?45:96))continue;
   const h=sin?4.65:generic?2.24:2.8,top=sin?8.36:generic?5.28:5.89;
@@ -17543,7 +17714,7 @@ function jc268Bogie(group,a,b,half,base,stairs){
   B.wheel(F,x*.8,.49,z,.397,.45);
  }
  box(F,0,.78,z,half*1.88,.24,.43,steel);
- if(stairs&&z>4&&h>2){
+ if(stairs&&z>(group.name.startsWith("JC_PASSENGER_AEROBRIDGE_")?9.8:4)&&h>2){
   const x=-half-.71,r=h+.08,d=Math.min(z-.42,5.5),n=jcPanelIsMobile()?7:12;
   for(let i=0;i<n;i++)box(F,x,.11+(i+.55)*r/n,z-d+(i+.5)*d/n,1.15,.09,d/n+.08,i%4?steel:0xe2ae39);
   for(const side of [-.54,.54]){
@@ -17734,12 +17905,257 @@ function jc272Road(c){
  }
  for(let i=0;i<total;i++){const n=i?car.clone():car;c.cars.push(n);c.root.add(n)}
 }
+// Changi's active gate rooms are built in the pier frame. Keep arrivals
+// on the apron-side aisle, apart from the departing passenger queue.
+function jc281Hall(c,h,B,b){
+ const {F,H,g}=h,P=F.xyz,dark=0x182e3d,teal=0x146763,brass=0xe1ae61,white=0xf8f5df;
+ const t4=g.terminal==='T4',small=c.mobile;
+ h.t4=t4;h.wait=[];h.belts=[];h.trays=[];
+ const atlas=document.createElement('canvas');atlas.width=small?512:1024;atlas.height=small?512:1024;
+ const ctx=atlas.getContext('2d');ctx.scale(atlas.width/1024,atlas.height/1024);let row=0;
+ const sign=(x,y,z,w,height,text,bg,fg,flip=false)=>{
+  const j=row++,dir=flip?-1:1;
+  ctx.fillStyle=bg;ctx.fillRect(0,j*64,1024,64);
+  const width=Math.min(1020,62*w/height);
+  ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillStyle=fg;ctx.fillText(text,512,j*64+45,width*.94);
+  const a=x-dir*w/2,d=x+dir*w/2;
+  B.quad('sign',0xffffff,P(a,H+y-height/2,z),P(d,H+y-height/2,z),P(d,H+y+height/2,z),P(a,H+y+height/2,z));
+  B.quad('sign',0xffffff,P(d,H+y-height/2,z),P(a,H+y-height/2,z),P(a,H+y+height/2,z),P(d,H+y+height/2,z));
+  const batch=B.batches.sign;batch.canvas=atlas;
+  const l=.5-width/2048,r=1-l,v=1-j/16-.001,u=v-.0605;
+  for(let side=0;side<2;side++)batch.uv.push(l,u,r,u,r,v,l,u,r,v,l,v)
+ };
+ const strip=(x,y,z,w,l,d,col)=>b(x,y,z,w,l,d,col,'lit');
+ b(0,-.11,4.05,25,.22,8.12,0xdad5c9);b(0,3.94,4.05,25.1,.18,8.25,0xb4a895);
+ b(0,1.9,.15,25,3.8,.14,dark);
+ for(let i=-12;i<=12;i++){
+  b(i,.004,4.05,.013,.008,8,0xb1aa9f);
+  b(i,3.77,4,.11,.16,8,0x97633f);
+ }
+ for(let z=1;z<=7;z+=2)strip(0,3.67,z,24,.046,.095,0xfff0ce);
+ for(const s of [-1,1]){
+  b(s*8,1.65,7.94,8.9,3.3,.07,0xa1dfed,'pane');
+  b(s*8,.14,7.95,8.9,.28,.13,dark);
+  b(s*12.4,1.85,4.1,.14,3.7,7.9,0x496675);
+  for(const z of [3.35,7.04])b(s*12.30,1.4,z,.1,2.8,1.85,0x0d2430);
+  b(s*11.7,-H/2,7.55,.38,H,.36,0x9dabae);
+  for(let x=4;x<=12;x+=2)b(s*x,1.76,7.94,.095,3.52,.14,dark);
+  for(const x of [2.7,11.9]){
+   b(s*x,.31,1.72,.61,.62,.63,0xd7bfa2);
+   for(let i=-2;i<=2;i++)b(s*x+i*.114,1+.15*Math.cos(i),1.75+(i%2)*.17,.23,.78+.23*Math.cos(i),.23,i%2?0x329268:0x215f41)
+  }
+ }
+ b(0,3.5,7.95,25,.63,.18,dark);strip(0,3.15,7.95,25,.045,.23,brass);
+ sign(0,3.48,8.06,9,.56,'CHANGI    /    '+g.terminal+'     •     '+g.gate,'#0e2437','#ffdf78');
+ sign(0,3.31,6.95,6.25,.52,'←  Arrivals     •     Baggage  →','#172c35','#ffe072');
+ // Shops with glazed displays, shelves and suitcase stock.
+ const stores=[[-9.3,'DUTY  FREE','#162c3c'],[-4.98,'TRAVEL  GOODS','#76422e'],[4.98,'KAYA  &  KOPI','#14564a'],[9.3,'LAKSA  HOUSE','#9e3c23']];
+ for(const [x,name,bg] of stores){
+  sign(x,2.95,1.24,4.24,.55,name,bg,'#fff2ca');
+  b(x,1.37,.41,4.26,2.7,.32,x>0?0x80573d:0x314556);
+  strip(x,2.63,.98,4.17,.05,.39,0xffe697);
+  b(x,.46,1.07,3.92,.92,.64,x<0?dark:teal);b(x,.965,1.07,4,.09,.74,0xe2c5a1);
+  if(x<0){
+   for(let j=0;j<3;j++){
+    const y=1.15+j*.48;
+    b(x,y,.78,3.86,.06,.43,brass);
+    for(let k=-4;k<=4;k++){
+     const u=x+k*.397,color=[0xe9b054,0xf7f1de,0xb44c3c,0x61bbb5][(k+4+j)%4];
+     b(u,y+.19,.8,x<-7?.145:.29,.3,.18,color);
+     if(x<-7)b(u,y+.36,.8,.094,.09,.12,white);
+     else b(u,y+.35,.8,.13,.05,.12,dark)
+    }
+   }
+   b(x,1.21,1.3,3.92,.44,.05,0xa1dbed,'pane');
+  }else{
+   sign(x,2.12,.63,3.73,.46,x<7?'Kopi    $2.5      •      Toast    $4':'Laksa    $8      •      Rice    $6','#1d2425','#fff6cd');
+   b(x,1.32,.94,1,.61,.6,0xb7c2c6);b(x,1.31,1.26,.86,.38,.05,dark);
+   for(let i=0;i<2;i++){
+    const u=x-.98+2*i;
+    b(u,.69,2.09,.72,.08,.64,0xc79156);b(u,.35,2.09,.1,.68,.1,dark);
+    b(u,3.31,2,.03,.78,.03,dark);b(u,2.9,2,.34,.18,.34,0xe0963a);strip(u,2.79,2,.3,.06,.3,0xffea9b);
+    for(const s of [-1,1]){
+     b(u+s*.59,.42,2.09,.43,.11,.44,teal);b(u+s*.79,.67,2.09,.09,.59,.44,teal);b(u+s*.59,.19,2.09,.26,.38,.28,dark);
+     b(u+s*.21,.76,2.04,.26,.06,.23,white);b(u+s*.21,.81,2.04,.18,.05,.16,0xeb972c);b(u+s*.18,.82,2.29,.1,.17,.1,white);
+     if(!c.low||s>0)h.seats.push([...P(u+s*.59,H,2.09),h.base-s*Math.PI/2])
+    }
+   }
+  }
+ }
+ // Twin moving pavement sections flank an open cross-aisle.
+ for(const s of [-1,1]){
+  const u=s*7.45;
+  b(u,.07,3.46,8.95,.14,1.22,0x37444a);
+  for(const z of [2.84,4.08]){
+   b(u,.54,z,8.95,.91,.055,0x83cfd5,'pane');b(u,1.01,z,8.95,.09,.095,dark);
+   strip(u,.21,z,8.92,.045,.078,0x7bdccc);
+   for(const j of [-4.4,4.4])b(u+j,.56,z,.12,.94,.14,0x7e929a)
+  }
+  for(const j of [-4.37,4.37])strip(u+j,.15,3.46,.08,.022,1.12,0xffce41);
+  h.belts.push([u,s]);
+ }
+ const belt=new _n(new Ae(.29,.026,1.05),new Xt({color:0x829399,roughness:.55}),52);
+ belt.name='JC281_TRAVELLATOR';belt.frustumCulled=false;h.root.add(belt);h.belt=belt;h.dummy=new me();
+ // Departure checks, a separate arrival lane, and two banks of gate seats.
+ const gate=g.gate,queue=t4?'Boarding pass':'Security screening';
+ sign(-5.8,2.94,6.48,5.62,.52,queue+'   /   '+gate,'#122c43','#fce089');
+
+ for(const x of [-7.5,-4.63]){
+  b(x,1.21,5.42,.15,2.42,.39,0x607689);strip(x,2.21,5.63,.11,.24,.025,0x5fe6a7)
+ }
+ if(!t4){
+  b(-6.42,.68,5.44,1.24,1.36,1.26,0x5b7783);
+  b(-6.42,1.23,5.45,1.22,1.22,.84,0xe6e8e6);
+  b(-6.42,1.03,5.45,.9,.7,.87,0x162834);
+  b(-6.42,.75,5.56,.91,.08,2.29,dark);
+  for(let i=0;i<2;i++){
+   const tray=new Tt(new Ae(.6,.14,.43),new Xt({color:i?0xefa837:0x84c9e5}));
+   tray.name='JC281_TRAY';h.root.add(tray);h.trays.push(tray)
+  }
+  b(-5.86,1.21,5.42,.14,2.42,.41,0xccd2d4);b(-5.22,2.35,5.42,1.28,.15,.41,0xcdcdcb);
+ }else for(const x of [-6.9,-5.7]){b(x,.6,5.51,.31,1.2,.86,0x98aeb7);strip(x,1.24,5.51,.26,.05,.35,0x83edbb)}
+ b(-3.62,.57,5.4,1.34,1.14,.72,dark);b(-3.62,1.16,5.4,1.4,.09,.8,0xc2a585);
+ b(-3.65,1.45,5.43,.62,.4,.12,0x3293b6,'lit');
+ for(const x of [-7.8,-2.77]){b(x,.49,4.92,.074,.98,.074,brass);b(x,.49,6.32,.074,.98,.074,brass);b(x,.88,5.62,.05,.09,1.42,dark)}
+ for(const s of [-1,1]){
+  const x=s<0?-10:7.9;
+  for(const j of [-2,-1,0,1,2]){
+   const u=x+j*.78;
+   for(const z of [5.05,5.97]){
+    b(u,.45,z,.67,.12,.6,teal);b(u,.82,z-.27,.67,.72,.09,teal);
+    b(u,.21,z,.14,.4,.25,dark);b(u+.35,.67,z,.045,.05,.47,0x9caaac)
+   }
+   if(j%2===0)h.wait.push([...P(u,H,5.97),h.base])
+  }
+ }
+ sign(7.85,2.85,6.05,4.83,.59,'GATE    '+gate+'      /      '+g.terminal,'#102737','#ffe575');
+ sign(0,2.99,1.36,4.75,.49,'←  Transfer     Gates  →','#142d40','#ffe991');
+ b(0,1.36,.31,4,2.72,.1,0x10212d);
+ B.finish(h.root);
+ h.root.getObjectByName('JC268_sign').material.side=0;
+ const pane=h.root.getObjectByName('JC268_pane').material;pane.opacity=.13;
+ for(const m of h.root.children)if(m.material?.emissive&&!m.material.map){m.material.emissiveIntensity=.55;m.material.emissive.setHex(0x383334)}
+ c.root.add(h.root);return h
+}
+function jc281Animate(c,h,t){
+ const F=h.F,H=h.H,q=h.dummy,clock=t+h.phase;
+ let j=0;
+ for(const [x,s] of h.belts){
+  for(let i=0;i<26;i++){
+   q.position.set(...F.xyz(x+s*((i*.327+clock*1.18)%8.502-4.251),H+.15,3.46));q.rotation.set(0,h.base,0);q.updateMatrix();h.belt.setMatrixAt(j++,q.matrix)
+  }
+  const n=c.low?1:c.mobile?2:3;
+  for(let i=0;i<n;i++){
+   const d=(i*8.502/n+clock*1.18)%8.502-4.251;
+   c.actor([...F.xyz(x+s*d,H+.18,3.46),h.base+s*Math.PI/2],j+i,t,false,true,'ride')
+  }
+ }
+ h.belt.instanceMatrix.needsUpdate=true;
+ h.trays.forEach((m,i)=>{m.position.set(...F.xyz(-6.42,H+.87,4.57+(t*.5+i)%2));m.rotation.y=h.base});
+ h.wait.forEach((p,i)=>{if(!c.low||i%2===0)c.actor(p,i+12,t,true,false,'wait')});
+ c.actor([...F.xyz(-3.65,H,4.64),h.base],31,t,false,false,'staff');
+ c.actor([...F.xyz(-5.22,H,4.36+(clock*.42)%2.42),h.base],6,t,false,false);
+ const walkers=c.low?2:c.mobile?4:6;
+ for(let i=0;i<walkers;i++){
+  const s=i%2?1:-1,x=s*(((clock*1.12+24*i/walkers)%24)-12);
+  c.actor([...F.xyz(x,H,7.02),h.base+s*Math.PI/2],i+22,t,false,i%3===1)
+ }
+}
+
+// Service-road centrelines stay on the terminal side of the bridge wheels.
+// Chain adjacent gates on the same pier before allocating vehicle instances.
+function jc281Roads(c){
+ const lanes=[],B=jc268Builder(),z=2.9,base=.31;
+ for(const g of c.layout.gates){
+  if(!g.door||!g.park||!/^T[1-4]$/.test(g.terminal))continue;
+  const d=jc265Dist(g.park,g.door);if(d<8)continue;
+  const F=jc268Frame(g.door,(g.park[0]-g.door[0])/d,(g.park[1]-g.door[1])/d);
+  lanes.push({g,F,center:F.at(0,z)})
+ }
+ for(const a of lanes){
+  const F=a.F;let best=125;
+  for(const b of lanes){
+   if(a===b||a.g.terminal!==b.g.terminal||F.nx*b.F.nx+F.nz*b.F.nz<.976)continue;
+   const dx=b.center[0]-a.center[0],dz=b.center[1]-a.center[1],x=dx*F.nz-dz*F.nx;
+   if(x>2&&x<best&&Math.abs(dx*F.nx+dz*F.nz)<2.3){best=x;a.next=b}
+  }
+ }
+ lanes.sort((a,b)=>(a.next?jc265Dist(a.center,a.next.center):Infinity)-(b.next?jc265Dist(b.center,b.next.center):Infinity));
+ for(const a of lanes)if(a.next){if(a.next.prev)a.next=null;else a.next.prev=a}
+ const routes=[];
+ for(const a of lanes){
+  if(a.prev||a.used)continue;
+  let b=a;const points=[a.F.xyz(-14,base,z)],gates=[];
+  while(b&&!b.used){
+   b.used=true;points.push(b.F.xyz(0,base,z));gates.push(b.g.gate);
+   if(!b.next||b.next.used){points.push(b.F.xyz(14,base,z));break}b=b.next;
+  }
+  const route=jc272Route(points);routes.push(route);route.gates=gates;
+  for(let i=1;i<points.length;i++){
+   const [x,,y]=points[i-1],[u,,v]=points[i],len=Math.hypot(u-x,v-y);
+   const fr=jc268Frame([x,y],(u-x)/len,(v-y)/len);
+   B.box(fr,0,base-.05,len/2,3.55,.09,len+.05,0x404956);
+   for(const side of [-1,1])B.mark(fr.at(side*1.61,0),fr.at(side*1.61,len),.081,base+.01,0xe4e8e5);
+   for(let k=1;k<len-1;k+=5)B.mark(fr.at(-1.39,k),fr.at(-1.39,k+1.3),.075,base+.012,0xffc438)
+  }
+ }
+ c.routes=routes;c.crossings=lanes.length;B.finish(c.root);
+ const count=routes.reduce((n,r)=>n+Math.max(2,Math.floor(r.len/(c.low?52:31))),0);
+ const model=(truck)=>{
+  const f=jc268Frame([0,0],0,1),parts=jc268Builder();
+  const b=(...args)=>parts.box(f,...args);
+  const length=truck?5.9:3.8;
+  b(0,.43,0,1.61,.34,length,0x222d36);
+  if(truck){
+   b(0,1.27,2,1.87,1.6,1.73,0xe7e8dc);b(0,1.55,2.09,1.91,.61,1.66,0x244458);
+   b(0,1.62,-.94,1.93,1.97,3.94,0x1e7784);
+   for(const s of [-1,1]){
+    for(let i=0;i<11;i++)b(s*.976,1.61,-2.78+i*.36,.055,1.81,.077,0x479499);
+    b(s*.465,1.59,-2.926,.87,1.82,.06,0x408b96);b(s*.37,1.62,-2.975,.055,1.7,.07,0xd6d8d0)
+   }
+   b(0,2.18,2,.3,.19,.3,0xffac27,'lit')
+  }else{
+   b(0,.68,0,1.65,.55,3.77,0xeeeae2);b(0,1.12,-.21,1.54,.56,2.31,0x233b4b);
+   b(0,1.43,-.21,1.58,.1,2.38,0xf5f6ef);b(0,.75,0,1.68,.15,3.6,0xf39d1d);
+   b(0,1.56,.12,.24,.14,.18,0xffb820,'lit')
+  }
+  for(const s of [-1,1]){
+   for(const v of truck?[-2.18,-1.48,2.05]:[-1.15,1.17])parts.wheel(f,s*.79,.34,v,.34,.23);
+   for(const d of [-1,1])b(s*.59,.67,d*(length/2-.004),.31,.15,.12,d>0?0xfff5c6:0xfb4026,'lit')
+  }
+  const temp=new me();parts.finish(temp);
+  return temp.children.map(obj=>{
+   const inst=new _n(obj.geometry,obj.material,count);inst.frustumCulled=false;inst.name=truck?'JC281_CONTAINER_TRUCK':'JC281_SERVICE_CAR';
+   c.root.add(inst);return inst
+  })
+ };
+ c.vehicles=[model(false),model(true)];c.driver=new me()
+}
+function jc281Drive(c,t){
+ const pos=[E.plane.x,E.plane.z],q=c.driver,range=c.low?175:c.mobile?360:900;
+ for(const pair of c.vehicles)for(const m of pair)m.count=0;
+ let id=0;
+ for(const r of c.routes){
+  id++;
+  const n=Math.max(2,Math.floor(r.len/(c.low?52:31)));
+  for(let i=0;i<n;i++){
+   const d=(i*r.len/n+t*4.7+id*13.3)%r.len,p=r.at(d);
+   if(Math.hypot(p[0]-pos[0],p[2]-pos[1])>range&&!c.list.some(h=>r.gates.includes(h.g.gate)))continue;
+   const truck=(id+i)%2;
+   q.position.set(p[0],p[1],p[2]);q.rotation.y=p[3];q.updateMatrix();
+   for(const m of c.vehicles[truck])m.setMatrixAt(m.count++,q.matrix)
+  }
+ }
+ for(const pair of c.vehicles)for(const m of pair)m.instanceMatrix.needsUpdate=true
+}
+
 function jc272Hall(c,g){
  const d=jc265Dist(g.door,g.park)||1,nx=(g.park[0]-g.door[0])/d,nz=(g.park[1]-g.door[1])/d;
  const F=jc268Frame(g.door,nx,nz),P=F.xyz,H=c.sin?6.17:c.generic?2.87:3.45;
  const h={F,H,g,root:new me(),paths:[],seats:[],base:Math.atan2(nx,nz),phase:c.next++*2.27};
  h.root.name='JC272_CONCOURSE_'+g.gate;
  const B=jc268Builder(),b=(x,y,z,w,l,t,col,k)=>B.box(F,x,H+y,z,w,l,t,col,k);
+ if(c.sin)return jc281Hall(c,h,B,b);
  const ink=0x16313c,wood=0xa65932,cream=0xe6d7be,green=0x16544d;
  b(0,-.12,2.41,25,.24,5.18,0xcac7b9);b(0,3.34,2.48,25.2,.22,5.35,0xb0b9b8);
  b(0,1.6,.21,24.95,3.2,.14,0x344b52);
@@ -17808,7 +18224,7 @@ function jc272Hall(c,g){
 }
 
 function jc272People(c){
- const cap=c.cap*(c.low?20:c.mobile?36:58);
+ const cap=c.cap*(c.sin?(c.low?24:c.mobile?42:60):(c.low?20:c.mobile?36:58));
  const mk=(geo,max)=>{
   const m=new _n(geo,new Xt({roughness:.77,emissive:0x171613}),max);
   m.frustumCulled=false;m.count=0;m.name='JC272_TRAVELLERS';c.root.add(m);return m;
@@ -17817,10 +18233,10 @@ function jc272People(c){
  const tones=[0x8e5033,0xd39061,0xf2c29b,0xc9895d,0x623527],tops=[0xe4953e,0xd6e9f0,0xb44039,0x29776d,0x3c5183,0xe9baa6,0x748a56,0x754876,0x2774ad],bottoms=[0x28374c,0x554540,0x193045,0x967855];
  c.begin=()=>{cube.count=round.count=0;c.people=0;c.dining=0;c.arrivals=0};
  c.end=()=>{for(const m of [cube,round]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}};
- c.actor=(p,id,t,seat=false,bag=false)=>{
-  c.people++;if(seat)c.dining++;
-  const a=p[3],sn=Math.sin(a),cs=Math.cos(a),size=.86+.035*(id%5),step=seat?0:Math.sin(t*6.3+id),bounce=Math.abs(step)*.039;
-  const skin=tones[id%5],shirt=tops[id%9],pants=bottoms[id%4],hair=id%4?0x281f1a:0x674734;
+ c.actor=(p,id,t,seat=false,bag=false,role="")=>{
+  c.people++;if(seat&&!role)c.dining++;
+  const a=p[3],sn=Math.sin(a),cs=Math.cos(a),size=.86+.035*(id%5),step=seat||role?0:Math.sin(t*6.3+id),bounce=Math.abs(step)*.039;
+  const skin=tones[id%5],shirt=role==="staff"?0x1e3b5b:tops[id%9],pants=bottoms[id%4],hair=id%4?0x281f1a:0x674734;
   function part(x,y,z,w,h,d,color,rot=0,m=cube){
    const j=m.count++;q.position.set(p[0]+size*(x*cs+z*sn),p[1]+size*y,p[2]+size*(-x*sn+z*cs));
    q.rotation.set(rot,a,0,'YXZ');q.scale.set(size*w,size*h,size*d);q.updateMatrix();
@@ -17844,12 +18260,12 @@ function jc272People(c){
     part(.1*s,.235+.047*Math.max(0,-swing),.223*swing-.029,.129,.395,.13,pants,-swing*.44+.15);
    }
    part(.105*s,.064+.087*Math.max(0,-swing),seat?.354:.237*swing+.009,.146,.115,.246,0x22242a);
-   const lift=seat?(.5+.5*Math.sin(t*2.5+id))**3:0,drag=bag&&s>0;
+   const lift=seat&&!role?(.5+.5*Math.sin(t*2.5+id))**3:0,drag=bag&&s>0;
    const reach=seat?.13:drag?-.16:-.116*swing;
    part(.24*s,hip+.335,reach*.5,.121,.292,.145,shirt,seat?-.49:drag?.5:swing*.38);
    if(seat){
     part(.222*s,hip+.253+lift*.15,.218-lift*.063,.103,.11,.294,skin,-.09-lift*1.12);
-    if(s===1)part(.18,hip+.31+lift*.29,.34-lift*.17,.08,.04,.107,0xf4e6c8);
+    if(s===1&&!role)part(.18,hip+.31+lift*.29,.34-lift*.17,.08,.04,.107,0xf4e6c8);
    }else part(.245*s,hip+.111,reach,.105,.224,.118,skin,drag?.45:swing*.34);
   }
   if(bag){
@@ -17880,8 +18296,8 @@ function jc272Flows(c,h,v){
  const x=side(join);
  start.pop();start.push(join);
  for(const s of [-1,1]){
-  const lane=s<0?3.30:3.99;
-  paths.push(jc272Route([...start,P(x,H,lane),P(x+s*.72,H,lane),P(s*10.86,H,lane),P(s*11.86,H,3.53),P(s*12.26,H,3.53)]));
+  const lane=c.sin?(s<0?6.74:7.43):(s<0?3.30:3.99);
+  paths.push(jc272Route([...start,P(x,H,lane),P(x+s*.72,H,lane),P(s*10.86,H,lane),P(s*11.86,H,c.sin?7:3.53),P(s*12.26,H,c.sin?7:3.53)]));
  }
  return paths;
 }
@@ -17939,7 +18355,7 @@ function jc272Tick(now){
   c=jc272.city={root:new me(),owner:a.root,layout:a.layout,airport:a.airport,sin,generic,mobile,busy,low,base:generic?.45:sin?.09:.10,
    cap:low?1:mobile?(busy||a.airport==='VTBS'?3:2):busy?7:a.airport==='VTBS'?6:sin?5:4,next:0,halls:new Map(),cars:[],scan:-1,last:now,clock:0};
   c.root.name='JC272_AIRPORT_LIFE';a.root.add(c.root);
-  jc272Road(c);jc272People(c);
+  jc272Road(c);jc272People(c);if(c.sin)jc281Roads(c);
  }else if(now-c.last<(c.low?98:c.mobile?63:40))return;
  c.clock+=Math.min(.22,Math.max(0,(now-c.last)*.001));c.last=now;
  if(c.scan!==a.scan){jc272Scan(c);c.scan=a.scan}
@@ -17949,12 +18365,13 @@ function jc272Tick(now){
   n.position.set(p[0],p[1],p[2]);n.rotation.y=Math.atan2(q[0]-p[0],q[2]-p[2]);
   n.getObjectByName('blue').visible=(t+i)%1.4<.6;n.getObjectByName('red').visible=(t+i)%1.4>=.6;
  }
- c.begin();
+ c.begin();if(c.sin)jc281Drive(c,t);
  let j=0;
  for(const h of c.list){
   const F=h.F,clock=t+h.phase;
   for(const p of h.seats)c.actor(p,++j,t,true);
-  const crowd=c.low?3:c.mobile?6:c.busy?10:8;
+  if(c.sin)jc281Animate(c,h,t);
+  const crowd=c.sin?0:c.low?3:c.mobile?6:c.busy?10:8;
   for(let i=0;i<crowd;i++){
    const s=i%2?1:-1,progress=((i+.5)/crowd+clock*(.039+(i%3)*.003))%1;
    c.actor([...F.xyz(s*(progress*24.4-12.2),h.H,s>0?2.86:4.52),h.base+s*Math.PI/2],++j,t,false,i%3!==1);
@@ -17977,7 +18394,7 @@ function jc272Tick(now){
 }
 function jc272Camera(cam){
  const c=jc272.city,mode=jc111.mode;
- if(!['terminal','apron','patrol'].includes(mode))return;
+ if(!['terminal','screening','shops','roadway','apron','patrol'].includes(mode))return;
  const h=c?.list?.[jc272.selected%Math.max(c.list.length,1)];
  const zoom=Math.min(1.75,Math.max(.62,jc111.zoom||1));
  if(!E.plane?.onGround||Math.abs(E.plane.v||0)>4||!c||(mode==='patrol'?!c.cars.length:!h)){jc111Set('cockpit');return}
@@ -17987,16 +18404,24 @@ function jc272Camera(cam){
   eye=[p.x+(z*6-s*7)*zoom,p.y+3.7*zoom,p.z-(z*7+s*6)*zoom];aim=[p.x+s,p.y+1,p.z+z];
  }else{
   const P=h.F.xyz;
-  if(mode==='terminal'){
+  if(c.sin&&mode==='roadway'){
+   eye=P(10.8,1.76,5.78);aim=P(-1,2.32,2.94);
+  }else if(c.sin&&mode==='screening'){
+   const u=h.t4?-6.25:-5.8;eye=P(u+2.35,h.H+1.87,7.82);aim=P(u,h.H+1.71,5.37);
+  }else if(c.sin&&mode==='shops'){
+   eye=P(4.22,h.H+1.83,5.88);aim=P(6.85,h.H+1.65,1.45)
+  }else if(c.sin&&mode==='terminal'){
+   eye=P(11.54,h.H+1.83,4.43);aim=P(-2.3,h.H+1.47,3.72);
+  }else if(['terminal','shops','screening'].includes(mode)){
    eye=P(7.65,h.H+2.31,4.73);aim=P(3.8,h.H+1.32,1.37);
   }else{
    const d=jc265Dist(h.g.park,h.g.door);
    eye=P(29*zoom,12+7*zoom,d+24*zoom);aim=P(0,4,d*.70);
   }
  }
- cam.position.set(...eye);cam.up.set(0,1,0);cam.fov=mode==='terminal'?Math.max(38,Math.min(84,68*zoom)):56;cam.updateProjectionMatrix();cam.lookAt(new K(...aim));cam.updateMatrixWorld(true);
+ cam.position.set(...eye);cam.up.set(0,1,0);cam.fov=['terminal','screening','shops','roadway'].includes(mode)?Math.max(39,Math.min(88,(c.sin?76:68)*zoom)):56;cam.updateProjectionMatrix();cam.lookAt(new K(...aim));cam.updateMatrixWorld(true);
 }
-window.__jc272Activity=()=>{const c=jc272.city;return {airport:c?.airport,halls:c?.list?.length||0,diners:c?.dining||0,travellers:c?.people||0,disembarking:c?.arrivals||0,patrols:c?.cars?.length||0,error:jc272.error,source:'Simulated airport activity'}};
+window.__jc272Activity=()=>{const c=jc272.city;return {airport:c?.airport,halls:c?.list?.length||0,diners:c?.dining||0,travellers:c?.people||0,disembarking:c?.arrivals||0,patrols:c?.cars?.length||0,bridgeCrossings:c?.crossings||0,cars:c?.vehicles?.[0][0].count||0,containers:c?.vehicles?.[1][0].count||0,walkways:c?.sin?c.list.length*2:0,error:jc272.error,source:'Simulated airport activity'}};
 
 
 // Build each chassis as a single mesh. The box lift and rotating beacon remain independent.
@@ -20024,9 +20449,9 @@ function jc111Apply(camera,n){
  if(jc111.mode==='top'){camera.position.copy(target).add(new K(0,dist,0));camera.up.copy(fwd);}else{camera.position.copy(target).addScaledVector(fwd,Math.cos(a)*Math.cos(el)*dist).addScaledVector(right,Math.sin(a)*Math.cos(el)*dist);camera.position.y=Math.max(3,camera.position.y+Math.sin(el)*dist);camera.up.set(0,1,0);}
  camera.lookAt(target);camera.updateMatrixWorld(true);
 }
-function jc111Set(mode){if(!['cockpit','front','left','right','rear','top','orbit','terminal','apron','patrol'].includes(mode))return false;jc111.mode=mode;jc111.lastFrame=performance.now();if(mode==='cockpit'&&jc111.root)jc111.root.visible=false;const b=jc111.toolbar;if(b){b.querySelector('[data-jc111-toggle]').textContent=mode==='cockpit'?'✈ VIEW':'✈ '+mode.toUpperCase();b.querySelectorAll('[data-jc111-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.jc111Mode===mode)));}return true;}
-function jc111UI(){if(jc111.toolbar)return;const b=document.createElement('div');b.id='jc111-camera-tools';b.dataset.ui='true';b.hidden=true;b.innerHTML='<button type="button" data-jc111-toggle aria-expanded="false">✈ VIEW</button><div class="jc111-options" hidden><div class="jc111-modes">'+['cockpit','front','left','right','rear','top','orbit','terminal','apron','patrol'].map(m=>'<button type="button" data-jc111-mode="'+m+'" aria-pressed="'+(m==='cockpit')+'">'+m.toUpperCase()+'</button>').join('')+'</div><div class="jc111-zoom"><button type="button" data-jc111-zoom="in" aria-label="Zoom in">＋</button><button type="button" data-jc111-zoom="out" aria-label="Zoom out">−</button><span> 787-10 · EXTERIOR </span></div></div>';document.body.append(b);jc111.toolbar=b;
- const options=b.querySelector('.jc111-options'),toggle=b.querySelector('[data-jc111-toggle]');toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));};
+function jc111Set(mode){if(!['cockpit','front','left','right','rear','top','orbit','terminal','screening','shops','roadway','apron','patrol'].includes(mode))return false;jc111.mode=mode;jc111.lastFrame=performance.now();if(mode==='cockpit'&&jc111.root)jc111.root.visible=false;const b=jc111.toolbar;if(b){b.querySelector('[data-jc111-toggle]').textContent=mode==='cockpit'?'✈ VIEW':'✈ '+mode.toUpperCase();b.querySelectorAll('[data-jc111-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.jc111Mode===mode)));}return true;}
+function jc111UI(){if(jc111.toolbar)return;const b=document.createElement('div');b.id='jc111-camera-tools';b.dataset.ui='true';b.hidden=true;b.innerHTML='<button type="button" data-jc111-toggle aria-expanded="false">✈ VIEW</button><div class="jc111-options" hidden><div class="jc111-modes">'+['cockpit','front','left','right','rear','top','orbit','terminal','screening','shops','roadway','apron','patrol'].map(m=>'<button type="button" data-jc111-mode="'+m+'" aria-pressed="'+(m==='cockpit')+'">'+m.toUpperCase()+'</button>').join('')+'</div><div class="jc111-zoom"><button type="button" data-jc111-zoom="in" aria-label="Zoom in">＋</button><button type="button" data-jc111-zoom="out" aria-label="Zoom out">−</button><span> 787-10 · EXTERIOR </span></div></div>';document.body.append(b);jc111.toolbar=b;
+ const options=b.querySelector('.jc111-options'),toggle=b.querySelector('[data-jc111-toggle]');toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));for(const k of ['shops','screening','roadway']){const btn=options.querySelector('[data-jc111-mode="'+k+'"]');if(btn)btn.style.display=jetTrafficActiveAirport()==='WSSS'?'':'none'}};
  b.addEventListener('click',e=>{const m=e.target.closest('[data-jc111-mode]'),z=e.target.closest('[data-jc111-zoom]');if(m){jc111Set(m.dataset.jc111Mode);options.hidden=true;toggle.setAttribute('aria-expanded','false');}if(z){jc111.zoom=Me(jc111.zoom*(z.dataset.jc111Zoom==='in'?.88:1.14),.90,2.0);}});
  for(const event of ['pointerdown','pointerup','touchstart','touchend','click'])b.addEventListener(event,e=>e.stopPropagation());
  window.__jcExternalCamera111={set:jc111Set,toggle:()=>toggle.click(),status:()=>({mode:jc111.mode,zoom:jc111.zoom,model:!!jc111.root,visible:!!jc111.root?.visible,position:jc111.root?.position.toArray(),gear:jc111.gear?.scale.y})};
@@ -22217,12 +22642,12 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
   camera.up.set(0,1,0);
   camera.lookAt(target);camera.updateMatrixWorld(true);
  };
- jc111Set=function(mode){if(!['cockpit','front','left','right','rear','top','orbit','terminal','apron','patrol'].includes(mode))return false;if(jc111.mode===mode&&['terminal','apron'].includes(mode))jc272.selected++;jc111.mode=mode;jc111.lastFrame=now();if(mode==='cockpit'&&jc111.root)jc111.root.visible=false;if(mode==='orbit'){jc111.angle=jc111.userYaw||jc111.angle||0;}const b=jc111.toolbar;if(b){const t=b.querySelector('[data-jc111-toggle]');if(t)t.textContent=mode==='cockpit'?'✈ VIEW':'✈ '+mode.toUpperCase();b.querySelectorAll('[data-jc111-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.jc111Mode===mode)));const hint=b.querySelector('.jc111-hint');if(hint)hint.textContent=['terminal','apron','patrol'].includes(mode)?'Ground view · select Terminal or Apron again for another gate':mode==='cockpit'?'Open external views':'Drag to rotate · pinch, wheel or +/- to zoom';}return true;};
+ jc111Set=function(mode){if(!['cockpit','front','left','right','rear','top','orbit','terminal','screening','shops','roadway','apron','patrol'].includes(mode))return false;if(jc111.mode===mode&&['terminal','screening','shops','roadway','apron'].includes(mode))jc272.selected++;jc111.mode=mode;jc111.lastFrame=now();if(mode==='cockpit'&&jc111.root)jc111.root.visible=false;if(mode==='orbit'){jc111.angle=jc111.userYaw||jc111.angle||0;}const b=jc111.toolbar;if(b){const t=b.querySelector('[data-jc111-toggle]');if(t)t.textContent=mode==='cockpit'?'✈ VIEW':'✈ '+mode.toUpperCase();b.querySelectorAll('[data-jc111-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.jc111Mode===mode)));const hint=b.querySelector('.jc111-hint');if(hint)hint.textContent=['terminal','screening','shops','roadway','apron','patrol'].includes(mode)?'Ground view · select Terminal or Apron again for another gate':mode==='cockpit'?'Open external views':'Drag to rotate · pinch, wheel or +/- to zoom';}return true;};
  jc111UI=function(){
   let b=document.getElementById('jc111-camera-tools');
   if(b?.dataset.jc116Bound==='1'){jc111.toolbar=b;return;}
   if(!b){b=document.createElement('div');b.id='jc111-camera-tools';b.dataset.ui='true';document.body.append(b);}jc111.toolbar=b;b.hidden=true;b.dataset.jc116Bound='1';
-  b.innerHTML='<button type="button" data-jc111-toggle aria-expanded="false">✈ VIEW</button><div class="jc111-options" hidden><div class="jc111-modes">'+['cockpit','front','left','right','rear','top','orbit','terminal','apron','patrol'].map(m=>'<button type="button" data-jc111-mode="'+m+'" aria-pressed="'+(m===jc111.mode)+'">'+m.toUpperCase()+'</button>').join('')+'</div><div class="jc111-zoom"><button type="button" data-jc111-zoom="in" aria-label="Zoom in">＋</button><button type="button" data-jc111-zoom="out" aria-label="Zoom out">−</button><span> 787-10 · EXTERIOR </span></div><div class="jc111-hint">Drag to rotate · pinch, wheel or +/- to zoom</div></div>';
+  b.innerHTML='<button type="button" data-jc111-toggle aria-expanded="false">✈ VIEW</button><div class="jc111-options" hidden><div class="jc111-modes">'+['cockpit','front','left','right','rear','top','orbit','terminal','screening','shops','roadway','apron','patrol'].map(m=>'<button type="button" data-jc111-mode="'+m+'" aria-pressed="'+(m===jc111.mode)+'">'+m.toUpperCase()+'</button>').join('')+'</div><div class="jc111-zoom"><button type="button" data-jc111-zoom="in" aria-label="Zoom in">＋</button><button type="button" data-jc111-zoom="out" aria-label="Zoom out">−</button><span> 787-10 · EXTERIOR </span></div><div class="jc111-hint">Drag to rotate · pinch, wheel or +/- to zoom</div></div>';
   const options=b.querySelector('.jc111-options'),toggle=b.querySelector('[data-jc111-toggle]');
   const head=document.createElement('div');head.className='jc137-camera-head';b.insertBefore(head,toggle);head.append(toggle);
   for(const [dir,label,aria] of [['in','＋','Zoom in'],['out','−','Zoom out'],['reset','↺','Reset aircraft zoom']]){
@@ -22235,7 +22660,7 @@ window.__jetlineFCU.gestures={tap:'toggle managed/selected',longPress:'pull sele
   grip.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const r=b.getBoundingClientRect();const p={x:clamp(e.clientX-drag.dx,4,Math.max(4,innerWidth-r.width-4)),y:clamp(e.clientY-drag.dy,4,Math.max(4,innerHeight-r.height-4))};jc111.userToolbarPosition=p;b.style.left=p.x+'px';b.style.top=p.y+'px';e.preventDefault();e.stopPropagation();});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(event,e=>{if(drag?.id!==e.pointerId)return;drag=null;try{localStorage.setItem('jc137-camera-position',JSON.stringify(jc111.userToolbarPosition));}catch(_){}e.stopPropagation();});
   grip.addEventListener('dblclick',()=>{jc111.userToolbarPosition=null;try{localStorage.removeItem('jc137-camera-position')}catch(_){}});
-  toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));};
+  toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));for(const k of ['shops','screening','roadway']){const btn=options.querySelector('[data-jc111-mode="'+k+'"]');if(btn)btn.style.display=jetTrafficActiveAirport()==='WSSS'?'':'none'}};
   b.addEventListener('click',e=>{const m=e.target.closest('[data-jc111-mode]'),z=e.target.closest('[data-jc111-zoom]');if(m){jc111Set(m.dataset.jc111Mode);options.hidden=true;toggle.setAttribute('aria-expanded','false');}if(z){jc111.zoom=z.dataset.jc111Zoom==='reset'?1:clamp(jc111.zoom*(z.dataset.jc111Zoom==='in'?.88:1.14),.48,3.2);}});
   for(const ev of ['pointerdown','pointerup','touchstart','touchend','click'])b.addEventListener(ev,e=>e.stopPropagation());
   window.__jcExternalCamera111={set:jc111Set,toggle:()=>toggle.click(),status:()=>({renderer:'v162',attached:jc111.root?.parent===It?.scene&&!!jc111.root,reattachCount:jc111.reattachCount||0,lastRenderError:jc111.lastRenderError||null,cameraInput:{yaw:jc111.userYaw,pitch:jc111.userPitch,orbitAngle:jc111.angle,dragging:!!jc111.drag},meshName:jc111.root?.name||null,mode:jc111.mode,zoom:jc111.zoom,model:!!jc111.root,visible:!!jc111.root?.visible,position:jc111.root?.position.toArray(),telemetry:jc111.lastTelemetry||null,tail:jc111.parts?{stabilisers:jc111.parts.hStabs.map(s=>({root:s.pivot.position.toArray(),name:s.pivot.name})),elevators:jc111.parts.elevators.map(s=>({parent:s.pivot.parent.name,hinge:s.pivot.position.toArray(),rotation:s.pivot.quaternion.toArray()})),rudder:jc111.parts.rudder.position.toArray()}:null})};
@@ -26574,12 +26999,12 @@ for(const t of ['pointerdown','pointerup','click','touchstart','touchend'])root.
 window.addEventListener('resize',()=>sync(true));document.addEventListener('jc175-mcdu-layout',()=>sync(true));setInterval(sync,350);sync(true);
 })();
 </script>
-<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v280 · SQ & OZ</div><script>
+<div id="jc175-directed-build" style="position:fixed;left:6px;bottom:2px;z-index:13;pointer-events:none;color:#b8d2e3;font:9px system-ui;text-shadow:0 1px 2px #000">v281 · WSSS / WSSL</div><script>
   setInterval(function(){
    const el=document.getElementById('jc175-directed-build');
    const d=window.__jc175GroundRenderHealth?.();
    if(!el||!d)return;
-   el.textContent='v280 · SQ & OZ'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
+   el.textContent='v281 · WSSS / WSSL'+(d.airport?' · '+d.airport+' · GROUND '+d.ground+' / 3D '+d.models+' · VIEW '+d.inView+(d.errors?' · ERR '+d.errors:''):'');
    const q=window.__jc175QueueV8Health?.();if(q)el.textContent+=' · SIM QUEUE '+q.active+' · RWY '+q.runway+' · '+q.status+(q.error?' · ERR '+q.error:'');
    const owned=window.__jc175AutonomousStatus?.();if(owned)el.textContent+=' · AUTO '+owned.aircraft.length+' · COMPLETED '+owned.completed;
    el.title=d.lastError||'Observed ground contacts received by the game / rendered aircraft / camera-visible contacts. Off-screen models remain in the scene.';
